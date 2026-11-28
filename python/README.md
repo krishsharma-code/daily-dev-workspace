@@ -17,6 +17,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`pagination-kit/`](pagination-kit/) — keyset (cursor) pagination with opaque, validated cursors
 - [`rate-limiter/`](rate-limiter/) — token bucket and sliding window rate limiters
 - [`semver-kit/`](semver-kit/) — SemVer 2.0.0 parsing, precedence, bumping and npm-style ranges
+- [`text-wrap/`](text-wrap/) — terminal-column aware text layout: display width, ANSI-safe wrapping and truncation
 
 ## Conventions
 
