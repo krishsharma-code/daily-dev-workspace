@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>text-diff — word, character and line diffs in the browser</title>
+  <link rel="stylesheet" href="text-diff.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>text-diff</h1>
+    <p>
+      Edit either pane. The diff, the similarity score and the unified patch
+      update as you type — all computed in this page, with no dependencies.
+    </p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <label>
+        Granularity
+        <select id="unit">
+          <option value="words" selected>words</option>
+          <option value="chars">characters</option>
+          <option value="lines">lines</option>
+        </select>
+      </label>
+      <label>
+        Patch context
+        <input id="context" type="number" min="0" max="10" step="1" value="3" />
+      </label>
+      <label class="check">
+        <input id="ignore-case" type="checkbox" />
+        ignore case
+      </label>
+      <button id="reset" type="button">Reset sample</button>
+    </section>
+
+    <section class="panes">
+      <label class="pane">
+        <span class="pane-label">Before</span>
+        <textarea id="before" spellcheck="false" rows="12"></textarea>
+      </label>
+      <label class="pane">
+        <span class="pane-label">After</span>
+        <textarea id="after" spellcheck="false" rows="12"></textarea>
+      </label>
+    </section>
+
+    <section class="stats" id="stats" aria-live="polite"></section>
+
+    <section class="card">
+      <h2>Inline diff</h2>
+      <p class="hint">
+        Word granularity is the readable default. Switch to <em>characters</em>
+        for typo-level precision, or <em>lines</em> to see whole-line edits.
+      </p>
+      <div class="diff-view" id="diff-view"></div>
+    </section>
+
+    <section class="card">
+      <h2>Unified patch</h2>
+      <p class="hint">
+        The same engine, rendered as a patch you could paste into
+        <code>git apply</code>. Context lines are configurable above.
+      </p>
+      <pre class="patch" id="patch"></pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      applyChanges,
+      diffChars,
+      diffLines,
+      diffWords,
+      similarity,
+      unifiedDiff,
+    } from "./text-diff.js";
+
+    const SAMPLE_BEFORE = `Release notes — v2.4
+- Retry budget is now configurable per endpoint.
+- Fixed a crash when the cache directory is read-only.
+- The status page reports p99 latency.
+Contact support@example.com for questions.`;
+
+    const SAMPLE_AFTER = `Release notes — v2.5
+- Retry budget is now configurable per endpoint and per route.
+- Fixed a crash when the cache directory is read-only or full.
+- The status page reports p50, p95 and p99 latency.
+Contact support@example.com for questions.`;
+
+    const DIFFS = { words: diffWords, chars: diffChars, lines: diffLines };
+
+    const beforeEl = document.querySelector("#before");
+    const afterEl = document.querySelector("#after");
+    const unitEl = document.querySelector("#unit");
+    const contextEl = document.querySelector("#context");
+    const ignoreCaseEl = document.querySelector("#ignore-case");
+    const resetEl = document.querySelector("#reset");
+    const statsEl = document.querySelector("#stats");
+    const diffEl = document.querySelector("#diff-view");
+    const patchEl = document.querySelector("#patch");
+
+    function resetSample() {
+      beforeEl.value = SAMPLE_BEFORE;
+      afterEl.value = SAMPLE_AFTER;
+      render();
+    }
+
+    function renderDiff(ops) {
+      diffEl.replaceChildren();
+      for (const op of ops) {
+        const node = document.createElement("span");
+        node.className = `chunk chunk-${op.type}`;
+        node.textContent = op.value;
+        if (op.type !== "equal") node.dataset.sign = op.type === "insert" ? "+" : "−";
+        diffEl.append(node);
+      }
+      if (ops.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "chunk chunk-equal";
+        empty.textContent = "Both panes are empty.";
+        diffEl.append(empty);
+      }
+    }
+
+    function renderStats(ops, before, after) {
+      let added = 0;
+      let removed = 0;
+      for (const op of ops) {
+        if (op.type === "insert") added += op.value.length;
+        else if (op.type === "delete") removed += op.value.length;
+      }
+      const score = similarity(before, after, { ignoreCase: ignoreCaseEl.checked });
+      const roundTrips = applyChanges(ops) === after;
+
+      statsEl.replaceChildren();
+      const items = [
+        ["similarity", `${(score * 100).toFixed(1)}%`],
+        ["added", `+${added}`],
+        ["removed", `−${removed}`],
+        ["segments", String(ops.length)],
+        ["rebuild", roundTrips ? "matches after" : "case-insensitive view"],
+      ];
+      for (const [label, value] of items) {
+        const cell = document.createElement("div");
+        cell.className = "stat";
+        const dt = document.createElement("span");
+        dt.className = "stat-label";
+        dt.textContent = label;
+        const dd = document.createElement("strong");
+        dd.textContent = value;
+        cell.append(dt, dd);
+        statsEl.append(cell);
+      }
+    }
+
+    function render() {
+      const before = beforeEl.value;
+      const after = afterEl.value;
+      const unit = unitEl.value;
+      const options = { ignoreCase: ignoreCaseEl.checked };
+
+      const ops = DIFFS[unit](before, after, options);
+      renderDiff(ops);
+      renderStats(ops, before, after);
+
+      const context = Math.max(0, Math.min(10, Number(contextEl.value) || 0));
+      const patch = unifiedDiff(before, after, { ...options, context });
+      patchEl.textContent = patch || "(no line-level changes)";
+    }
+
+    let timer = 0;
+    function schedule() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(render, 120);
+    }
+
+    for (const el of [beforeEl, afterEl]) el.addEventListener("input", schedule);
+    for (const el of [unitEl, contextEl, ignoreCaseEl]) el.addEventListener("change", render);
+    resetEl.addEventListener("click", resetSample);
+
+    resetSample();
+  </script>
+</body>
+</html>

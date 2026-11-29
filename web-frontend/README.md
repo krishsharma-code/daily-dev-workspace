@@ -14,6 +14,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 - [`sort-kit/`](sort-kit/) — locale-aware comparators and a stable multi-key sorter with natural ordering and direction-independent blank placement.
 - [`sse-parser/`](sse-parser/) — spec-correct Server-Sent Events parser: chunk-safe line handling, multi-line data, ids, retry and comments.
 - [`storage-kit/`](storage-kit/) — namespaced, TTL-aware store over Web Storage with lazy expiry, quota recovery and safe reads.
+- [`text-diff/`](text-diff/) — word, character and line diffs from a linear-space Myers algorithm, with reconstruction, similarity scoring and unified-patch output.
 - [`toc-spy/`](toc-spy/) — table of contents generated from headings, with scroll-spy highlighting and accessible anchors.
 - [`undo-stack/`](undo-stack/) — undo/redo history manager with keystroke coalescing and transactions.
 - [`url-kit/`](url-kit/) — query string and URL utilities: nested and repeated params, strict RFC 3986 encoding, tolerant decoding and surgical edits.
