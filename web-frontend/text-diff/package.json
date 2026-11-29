@@ -1,0 +1,11 @@
+{
+  "name": "text-diff",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free word, character and line diffs from a linear-space Myers algorithm, with reconstruction, similarity scoring and unified-diff output.",
+  "main": "text-diff.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
