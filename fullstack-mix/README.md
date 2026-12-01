@@ -31,6 +31,10 @@ Mixed projects that combine a front end and a back end. Each project is split in
   weekday-aware due days, idempotent check-ins and a completion rate measured
   only against scheduled days: a stdlib Python server (SQLite + REST API,
   streak engine) with a vanilla HTML/CSS/JS board.
+- [`pantry-shelf/`](pantry-shelf/) — keep a kitchen shelf honest: stock kept in
+  dated batches, first-expired-first-out consumption that never eats expired
+  stock, and a waste rate counted from an append-only ledger: a stdlib Python
+  server (SQLite + REST API, FEFO engine) with a vanilla HTML/CSS/JS client.
 
 ## Conventions
 
