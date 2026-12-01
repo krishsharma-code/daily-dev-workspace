@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pantry Shelf</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <div>
+          <h1>Pantry Shelf</h1>
+          <p class="tagline">
+            Oldest expiry first, expired stock never eaten, waste counted honestly.
+          </p>
+        </div>
+        <div class="today" id="today-label"></div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="stats" id="stats" aria-label="Shelf summary"></section>
+
+      <div class="columns">
+        <section class="panel">
+          <h2>Add an item</h2>
+          <form class="row-form" id="item-form" autocomplete="off">
+            <input
+              type="text"
+              id="item-name"
+              name="name"
+              placeholder="Basmati Rice"
+              maxlength="80"
+              required
+            />
+            <select id="item-unit" name="unit">
+              <option value="g">g</option>
+              <option value="ml">ml</option>
+              <option value="pcs" selected>pcs</option>
+              <option value="pack">pack</option>
+            </select>
+            <button type="submit" class="primary">Add</button>
+          </form>
+          <p class="hint">
+            One unit per item, for life — every total stays exact.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2>Expiring soon</h2>
+          <ul class="expiring" id="expiring"></ul>
+        </section>
+      </div>
+
+      <section class="shelf" id="shelf" aria-label="Items"></section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
