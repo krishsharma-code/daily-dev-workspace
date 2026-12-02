@@ -9,6 +9,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`cron-schedule/`](cron-schedule/) — parse five-field cron expressions and compute upcoming fire times
 - [`data-cleaner/`](data-cleaner/) — clean and normalise tabular records
 - [`dep-graph/`](dep-graph/) — deterministic dependency graph: ordering, layers, cycles, impact
+- [`env-schema/`](env-schema/) — typed, validated environment configuration: defaults, enums, ranges, lists, secrets and `.env` parsing
 - [`expr-eval/`](expr-eval/) — safe arithmetic and logic expression evaluator (no `eval`)
 - [`fiscal-year/`](fiscal-year/) — Indian fiscal year (April-March): FY and quarter of a date, bounds, labels and tolerant label parsing
 - [`india-id-kit/`](india-id-kit/) — validate, normalise and mask Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, PIN and vehicle IDs
