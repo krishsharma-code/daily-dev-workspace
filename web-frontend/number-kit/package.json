@@ -1,0 +1,11 @@
+{
+  "name": "number-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Intl-backed number, currency and percentage formatting with a tolerant parser, drift-free step rounding and plural selection.",
+  "main": "number-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>number-kit — formatting, parsing and rounding numbers for the UI</title>
+  <link rel="stylesheet" href="number-kit.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>number-kit</h1>
+    <p>
+      Everything below is computed in this page by one dependency-free module.
+      Type a number, change the locale, and watch the formatting, the parser
+      and the step rounding react.
+    </p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Inputs">
+      <label>
+        Value
+        <input id="amount" type="text" value="1234567.891" spellcheck="false" autocomplete="off" />
+      </label>
+      <label>
+        Locale
+        <select id="locale">
+          <option value="en-IN" selected>en-IN — India</option>
+          <option value="en-US">en-US — United States</option>
+          <option value="de-DE">de-DE — Germany</option>
+          <option value="fr-FR">fr-FR — France</option>
+          <option value="ja-JP">ja-JP — Japan</option>
+        </select>
+      </label>
+      <label>
+        Currency
+        <select id="currency">
+          <option value="INR" selected>INR</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="JPY">JPY</option>
+        </select>
+      </label>
+      <label>
+        Round to
+        <select id="step">
+          <option value="1" selected>1</option>
+          <option value="0.5">0.5</option>
+          <option value="0.05">0.05</option>
+          <option value="0.01">0.01</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+      <label>
+        Rounding mode
+        <select id="mode">
+          <option value="half-up" selected>half-up</option>
+          <option value="half-even">half-even</option>
+          <option value="floor">floor</option>
+          <option value="ceil">ceil</option>
+          <option value="trunc">trunc</option>
+        </select>
+      </label>
+      <label class="check">
+        <input id="minor-units" type="checkbox" />
+        amount is in minor units (paise / cents)
+      </label>
+    </section>
+
+    <section class="grid" id="output" aria-live="polite"></section>
+
+    <section class="card">
+      <h2>Parse a typed number</h2>
+      <p class="hint">
+        Grouped digits, lakh/crore grouping, currency symbols, accounting
+        parentheses, Unicode minus and mixed separators all read back as a
+        number. Anything ambiguous returns <code>null</code>.
+      </p>
+      <label class="wide">
+        Text
+        <input id="raw" type="text" value="₹ 12,34,567.89" spellcheck="false" autocomplete="off" />
+      </label>
+      <div class="parse" id="parse-result"></div>
+
+      <h3>Try these</h3>
+      <div class="chips" id="samples"></div>
+    </section>
+
+    <section class="card">
+      <h2>Plurals</h2>
+      <p class="hint">
+        Word forms come from <code>Intl.PluralRules</code>, so the same call
+        works for languages with more than two forms.
+      </p>
+      <div class="parse" id="plural-result"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      formatNumber,
+      formatCurrency,
+      formatPercent,
+      formatCompact,
+      formatRange,
+      parseNumber,
+      roundTo,
+      clamp,
+      pluralize,
+    } from "./number-kit.js";
+
+    const $ = (id) => document.getElementById(id);
+
+    const SAMPLES = [
+      "1,234.56",
+      "₹ 12,34,567.89",
+      "(1,234)",
+      "\u221242.5",
+      "1.234,56",
+      "1,5",
+      "12%",
+      "1_000_000",
+      "abc",
+    ];
+
+    function card(label, value, note) {
+      return `<article class="cell">
+        <h3>${label}</h3>
+        <p class="value">${escapeHtml(value)}</p>
+        ${note ? `<p class="note">${escapeHtml(note)}</p>` : ""}
+      </article>`;
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[ch]);
+    }
+
+    function render() {
+      const locale = $("locale").value;
+      const currency = $("currency").value;
+      const step = Number($("step").value);
+      const mode = $("mode").value;
+      const minorUnits = $("minor-units").checked;
+      const typed = $("amount").value;
+      const value = parseNumber(typed);
+
+      if (value === null) {
+        $("output").innerHTML = `<article class="cell empty">
+          <h3>Not a number</h3>
+          <p class="value">—</p>
+          <p class="note">Try <code>1234.5</code> or <code>1,23,456</code>.</p>
+        </article>`;
+      } else {
+        const rounded = roundTo(value, step, { mode });
+        $("output").innerHTML = [
+          card("Number", formatNumber(value, { locale })),
+          card(
+            "Currency",
+            formatCurrency(value, currency, { locale, fromMinorUnits: minorUnits }),
+            minorUnits ? "read as minor units" : undefined,
+          ),
+          card("Compact", formatCompact(value, { locale })),
+          card("Compact, long", formatCompact(value, { locale, compactDisplay: "long" })),
+          card("Percent", formatPercent(value, { locale, maximumFractionDigits: 2 })),
+          card("Rounded", formatNumber(rounded, { locale }), `step ${step}, ${mode}`),
+          card("Range with 0", formatRange(0, value, { locale })),
+          card("Clamped to 0–1000", formatNumber(clamp(value, 0, 1000), { locale })),
+        ].join("");
+      }
+
+      const raw = parseNumber($("raw").value);
+      $("parse-result").innerHTML = raw === null
+        ? `<p class="value bad">null</p><p class="note">not a number</p>`
+        : `<p class="value good">${raw}</p>
+           <p class="note">formatted: ${escapeHtml(formatNumber(raw, { locale }))}</p>`;
+    }
+
+    function renderPlural() {
+      const locale = $("locale").value;
+      const rows = [0, 1, 2, 1500].map((count) => {
+        const word = pluralize(count, { one: "file", other: "files" }, locale);
+        return `<li><code>pluralize(${count})</code> → ${escapeHtml(word)}</li>`;
+      });
+      $("plural-result").innerHTML = `<ul class="plain">${rows.join("")}</ul>`;
+    }
+
+    function update() {
+      render();
+      renderPlural();
+    }
+
+    $("samples").innerHTML = SAMPLES.map(
+      (sample) => `<button type="button" class="chip">${escapeHtml(sample)}</button>`,
+    ).join("");
+
+    $("samples").addEventListener("click", (event) => {
+      const button = event.target.closest("button.chip");
+      if (!button) return;
+      $("raw").value = button.textContent;
+      render();
+    });
+
+    for (const id of ["amount", "locale", "currency", "step", "mode", "minor-units", "raw"]) {
+      $(id).addEventListener("input", update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
