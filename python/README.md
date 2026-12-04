@@ -20,6 +20,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`semver-kit/`](semver-kit/) — SemVer 2.0.0 parsing, precedence, bumping and npm-style ranges
 - [`state-machine/`](state-machine/) — deterministic finite state machine: guards, hooks, history, Mermaid export
 - [`text-wrap/`](text-wrap/) — terminal-column aware text layout: display width, ANSI-safe wrapping and truncation
+- [`ulid-kit/`](ulid-kit/) — sortable timestamped 128-bit ids: monotonic generation, strict parsing, UUID interop
 
 ## Conventions
 
