@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>virtual-list — windowing maths for long lists</title>
+  <link rel="stylesheet" href="virtual-list.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>virtual-list</h1>
+    <p>
+      A hundred thousand rows, a dozen of them in the DOM. Scroll, jump, and
+      switch between fixed and variable heights — every window decision on this
+      page comes from <code>virtual-list.js</code>, which never touches the DOM.
+    </p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="List settings">
+      <label>
+        Rows
+        <select id="count">
+          <option value="1000">1,000</option>
+          <option value="100000" selected>100,000</option>
+        </select>
+      </label>
+      <label>
+        Heights
+        <select id="heights">
+          <option value="fixed" selected>Fixed — 44px</option>
+          <option value="variable">Variable — measured</option>
+        </select>
+      </label>
+      <label class="range">
+        Overscan
+        <input id="overscan" type="range" min="0" max="12" step="1" value="4" />
+        <output id="overscan-out">4</output>
+      </label>
+      <label>
+        Jump to row
+        <input id="jump" type="number" min="0" step="1" placeholder="e.g. 42000" />
+      </label>
+      <button id="jump-go" type="button">Go</button>
+    </section>
+
+    <section class="stats" aria-live="polite">
+      <span><b id="s-rendered">0</b> rows in the DOM</span>
+      <span>window <b id="s-window">0–0</b></span>
+      <span>top offset <b id="s-offset">0px</b></span>
+      <span>list height <b id="s-total">0px</b></span>
+      <span>build <b id="s-frame">0.00ms</b></span>
+    </section>
+
+    <div id="scroller" class="scroller" tabindex="0" role="list" aria-label="Virtualised rows">
+      <div id="pad-top" class="pad"></div>
+      <div id="rows"></div>
+      <div id="pad-bottom" class="pad"></div>
+    </div>
+
+    <p class="note">
+      The two spacers are the trick: padding above plus the rendered rows plus
+      padding below always equals the full list height, so the scrollbar,
+      scrollbar dragging and keyboard paging behave exactly as they would for a
+      real 100,000-row list. In variable mode rows are laid out at their true
+      height and handed back to the module, which keeps the row under your
+      cursor from jumping when something above it turns out to be taller than
+      estimated.
+    </p>
+  </main>
+
+  <script type="module">
+    import { VirtualList } from "./virtual-list.js";
+
+    const BASE = 44;
+    const ESTIMATE = 44;
+
+    // Deterministic "content" heights: a tall section header every 10th row,
+    // a medium row every 3rd, short rows otherwise.
+    const trueHeight = (i) => (i % 10 === 0 ? 96 : i % 3 === 0 ? 68 : BASE);
+
+    const scroller = document.getElementById("scroller");
+    const rowsEl = document.getElementById("rows");
+    const padTop = document.getElementById("pad-top");
+    const padBottom = document.getElementById("pad-bottom");
+    const countSelect = document.getElementById("count");
+    const heightsSelect = document.getElementById("heights");
+    const overscanInput = document.getElementById("overscan");
+    const overscanOut = document.getElementById("overscan-out");
+    const jumpInput = document.getElementById("jump");
+    const out = {
+      rendered: document.getElementById("s-rendered"),
+      window: document.getElementById("s-window"),
+      offset: document.getElementById("s-offset"),
+      total: document.getElementById("s-total"),
+      frame: document.getElementById("s-frame"),
+    };
+
+    const variable = () => heightsSelect.value === "variable";
+    let list;
+
+    function build() {
+      const count = Number(countSelect.value);
+      list = new VirtualList({
+        count,
+        size: variable() ? ESTIMATE : BASE,
+        overscan: Number(overscanInput.value),
+        viewportSize: scroller.clientHeight,
+      });
+      scroller.scrollTop = 0;
+      list.setViewport({ scrollOffset: 0, viewportSize: scroller.clientHeight });
+      render();
+    }
+
+    function render({ pass = 0 } = {}) {
+      const t0 = performance.now();
+      list.setViewport({
+        scrollOffset: scroller.scrollTop,
+        viewportSize: scroller.clientHeight,
+      });
+      const win = list.window();
+
+      const frag = document.createDocumentFragment();
+      for (let i = win.start; i < win.end; i += 1) {
+        const height = variable() ? trueHeight(i) : BASE;
+        const row = document.createElement("div");
+        row.className = i % 10 === 0 ? "row heading" : "row";
+        row.setAttribute("role", "listitem");
+        row.dataset.index = String(i);
+        row.style.height = `${height}px`;
+        row.innerHTML =
+          `<span class="idx">${i.toLocaleString("en-IN")}</span>` +
+          `<span class="label">${i % 10 === 0 ? `Section ${i / 10 + 1}` : `Row ${i.toLocaleString("en-IN")}`}</span>` +
+          `<span class="meta">${height}px</span>`;
+        frag.appendChild(row);
+      }
+      rowsEl.replaceChildren(frag);
+      padTop.style.height = `${win.padTop}px`;
+      padBottom.style.height = `${win.padBottom}px`;
+
+      if (variable()) {
+        // Hand the real heights back. `measure` also reports the scroll offset
+        // that keeps the viewport still when a row above it changed height.
+        let moved = list.scrollOffset;
+        let changed = false;
+        for (const row of rowsEl.children) {
+          const result = list.measure(Number(row.dataset.index), row.getBoundingClientRect().height);
+          if (result.delta !== 0) changed = true;
+          moved = result.scrollOffset;
+        }
+        if (moved !== scroller.scrollTop) scroller.scrollTop = moved;
+        if (changed && pass < 3) {
+          requestAnimationFrame(() => render({ pass: pass + 1 }));
+          return;
+        }
+      }
+
+      out.rendered.textContent = win.size.toLocaleString("en-IN");
+      out.window.textContent = `${win.start.toLocaleString("en-IN")}–${(win.end - 1).toLocaleString("en-IN")}`;
+      out.offset.textContent = `${Math.round(scroller.scrollTop).toLocaleString("en-IN")}px`;
+      out.total.textContent = `${Math.round(win.totalSize).toLocaleString("en-IN")}px`;
+      out.frame.textContent = `${(performance.now() - t0).toFixed(2)}ms`;
+    }
+
+    let ticking = false;
+    scroller.addEventListener(
+      "scroll",
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          render();
+        });
+      },
+      { passive: true },
+    );
+
+    window.addEventListener("resize", () => render());
+
+    countSelect.addEventListener("change", build);
+    heightsSelect.addEventListener("change", build);
+
+    overscanInput.addEventListener("input", () => {
+      overscanOut.textContent = overscanInput.value;
+      list = new VirtualList({
+        count: list.count,
+        size: variable() ? ESTIMATE : BASE,
+        overscan: Number(overscanInput.value),
+        scrollOffset: scroller.scrollTop,
+        viewportSize: scroller.clientHeight,
+      });
+      render();
+    });
+
+    function jump() {
+      const target = Number(jumpInput.value);
+      if (!Number.isInteger(target) || target < 0 || target >= list.count) return;
+      scroller.scrollTop = list.scrollToIndex(target, { align: "start" });
+      render();
+    }
+
+    document.getElementById("jump-go").addEventListener("click", jump);
+    jumpInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") jump();
+    });
+
+    build();
+  </script>
+</body>
+</html>

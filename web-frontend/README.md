@@ -19,6 +19,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 - [`toc-spy/`](toc-spy/) — table of contents generated from headings, with scroll-spy highlighting and accessible anchors.
 - [`undo-stack/`](undo-stack/) — undo/redo history manager with keystroke coalescing and transactions.
 - [`url-kit/`](url-kit/) — query string and URL utilities: nested and repeated params, strict RFC 3986 encoding, tolerant decoding and surgical edits.
+- [`virtual-list/`](virtual-list/) — DOM-free windowing maths for long lists: Fenwick-tree item sizes, visible-range computation, scroll alignment and anchoring.
 
 ## Conventions
 

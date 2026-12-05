@@ -1,0 +1,11 @@
+{
+  "name": "virtual-list",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM-free windowing maths for long lists: Fenwick-tree item sizes, visible-range computation and scroll anchoring.",
+  "main": "virtual-list.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
