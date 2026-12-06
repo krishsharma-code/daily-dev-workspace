@@ -19,6 +19,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`rate-limiter/`](rate-limiter/) — token bucket and sliding window rate limiters
 - [`semver-kit/`](semver-kit/) — SemVer 2.0.0 parsing, precedence, bumping and npm-style ranges
 - [`state-machine/`](state-machine/) — deterministic finite state machine: guards, hooks, history, Mermaid export
+- [`text-chunker/`](text-chunker/) — split long text into overlapping chunks on paragraph, line, sentence and word boundaries, with markdown fence awareness
 - [`text-wrap/`](text-wrap/) — terminal-column aware text layout: display width, ANSI-safe wrapping and truncation
 - [`ulid-kit/`](ulid-kit/) — sortable timestamped 128-bit ids: monotonic generation, strict parsing, UUID interop
 
