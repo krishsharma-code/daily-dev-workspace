@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rota Planner</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Rota Planner</h1>
+        <p class="tagline">
+          A fair on-call rota from a team list, the days each person is away, and
+          optional shift caps.
+        </p>
+      </div>
+      <span class="badge" id="team-count">0 people</span>
+    </header>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="team-heading">
+        <h2 id="team-heading">Team</h2>
+
+        <form id="person-form" class="row" autocomplete="off">
+          <input
+            id="person-name"
+            name="name"
+            placeholder="Name"
+            maxlength="80"
+            required
+            aria-label="Person name"
+          />
+          <input
+            id="person-cap"
+            name="cap"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Cap"
+            aria-label="Maximum shifts"
+          />
+          <button type="submit" class="primary">Add</button>
+        </form>
+        <p class="hint">
+          Cap is the most shifts that person takes in the range. Leave it blank
+          for no limit.
+        </p>
+
+        <ul id="team-list" class="team-list"></ul>
+        <p id="team-empty" class="empty">No one on the team yet.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="roster-heading">
+        <h2 id="roster-heading">Roster</h2>
+
+        <form id="roster-form" class="controls">
+          <label class="field">
+            <span>From</span>
+            <input id="roster-start" type="date" required />
+          </label>
+          <label class="field">
+            <span>To</span>
+            <input id="roster-end" type="date" required />
+          </label>
+          <label class="field narrow">
+            <span>Slots / day</span>
+            <input id="roster-slots" type="number" min="1" max="24" step="1" value="1" required />
+          </label>
+
+          <fieldset class="field weekdays">
+            <legend>Days</legend>
+            <div id="weekday-boxes" class="weekday-boxes"></div>
+          </fieldset>
+
+          <button type="submit" class="primary">Generate</button>
+        </form>
+
+        <div id="summary" class="summary" hidden></div>
+        <div id="fairness" class="fairness"></div>
+        <div id="days" class="days"></div>
+        <ul id="warnings" class="warnings"></ul>
+        <p id="roster-empty" class="empty">
+          Add people, pick a range, then generate the rota.
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      Same origin as the API — run <code>python server/app.py</code> and open
+      <code>http://127.0.0.1:8014</code>.
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
