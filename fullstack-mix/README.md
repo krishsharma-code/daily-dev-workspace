@@ -35,6 +35,10 @@ Mixed projects that combine a front end and a back end. Each project is split in
   dated batches, first-expired-first-out consumption that never eats expired
   stock, and a waste rate counted from an append-only ledger: a stdlib Python
   server (SQLite + REST API, FEFO engine) with a vanilla HTML/CSS/JS client.
+- [`rota-planner/`](rota-planner/) — plan a fair on-call rota from a team list,
+  days away and shift caps, with least-loaded/least-recent tie-breaks and a
+  fairness report that names every unfilled slot: a stdlib Python server
+  (SQLite + REST API, scheduling engine) with a vanilla HTML/CSS/JS console.
 
 ## Conventions
 
