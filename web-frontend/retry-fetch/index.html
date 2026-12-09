@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>retry-fetch — live demo</title>
+    <link rel="stylesheet" href="retry-fetch.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>retry-fetch</h1>
+        <p class="lede">
+          Every request below goes through <code>retryFetch()</code> against a stub
+          <code>fetch</code> that fails on demand — no network, no server. Watch the
+          jittered backoff, the <code>Retry-After</code> wait and the retry budget in
+          the log.
+        </p>
+      </header>
+
+      <form id="controls" class="panel">
+        <label>
+          <span>Failures before success</span>
+          <input id="failures" type="number" min="0" max="6" step="1" value="2" />
+        </label>
+
+        <label>
+          <span>Failure mode</span>
+          <select id="mode">
+            <option value="503">503 Service Unavailable</option>
+            <option value="429">429 Too Many Requests (sends Retry-After: 1)</option>
+            <option value="network">Network error (fetch rejects)</option>
+            <option value="404">404 Not Found (never retried)</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Method</span>
+          <select id="method">
+            <option value="GET">GET (idempotent)</option>
+            <option value="POST">POST (not replayed by default)</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Retry budget</span>
+          <input id="retries" type="number" min="0" max="6" step="1" value="3" />
+        </label>
+
+        <label class="check">
+          <input id="optIn" type="checkbox" />
+          <span>retryNonIdempotent (allow POST replays)</span>
+        </label>
+
+        <button type="submit">Send request</button>
+      </form>
+
+      <section class="panel">
+        <div class="status" id="status">idle</div>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </section>
+
+      <footer>
+        <p>
+          <code>computeDelay(attempt)</code> = <code>min(maxDelay, baseDelay · factor^(attempt-1))</code>,
+          shortened by up to <code>jitter</code>.
+        </p>
+      </footer>
+    </main>
+
+    <script type="module">
+      import { retryFetch, computeDelay, parseRetryAfter } from "./retry-fetch.js";
+
+      const form = document.querySelector("#controls");
+      const logEl = document.querySelector("#log");
+      const statusEl = document.querySelector("#status");
+
+      const field = (id) => document.querySelector(`#${id}`);
+      let running = false;
+
+      function log(text, kind = "info") {
+        const li = document.createElement("li");
+        li.className = `entry ${kind}`;
+        li.innerHTML = text;
+        logEl.append(li);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      /** A fetch stand-in that fails `failures` times, then succeeds. */
+      function stubFetch({ failures, mode }) {
+        let calls = 0;
+        return async () => {
+          calls += 1;
+          const failing = calls <= failures;
+
+          if (!failing) {
+            return new Response(JSON.stringify({ ok: true, servedOnAttempt: calls }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          if (mode === "network") {
+            throw new TypeError("fetch failed (stub network error)");
+          }
+          const headers = mode === "429" ? { "Retry-After": "1" } : {};
+          return new Response(`stub failure ${mode}`, { status: Number(mode), headers });
+        };
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (running) return;
+        running = true;
+
+        const failures = Number(field("failures").value);
+        const mode = field("mode").value;
+        const method = field("method").value;
+        const retries = Number(field("retries").value);
+        const retryNonIdempotent = field("optIn").checked;
+
+        logEl.replaceChildren();
+        statusEl.textContent = "requesting…";
+        statusEl.className = "status busy";
+
+        const startedAt = performance.now();
+        const elapsed = () => `${Math.round(performance.now() - startedAt)}ms`;
+
+        log(
+          `→ <code>${method} /api/demo</code> · budget ${retries} retr${retries === 1 ? "y" : "ies"} · mode ${mode}`,
+          "muted",
+        );
+
+        const policy = {
+          fetch: stubFetch({ failures, mode }),
+          retries,
+          retryNonIdempotent,
+          baseDelay: 300,
+          factor: 2,
+          jitter: 0.5,
+          maxDelay: 4000,
+          deadlineMs: 20000,
+          onRetry: ({ attempt, delay, status, error, retryAfterMs }) => {
+            const why = status ? `HTTP ${status}` : error?.message ?? "error";
+            const source =
+              retryAfterMs !== null && retryAfterMs !== undefined
+                ? ` (from Retry-After: ${retryAfterMs}ms)`
+                : ` (backoff ${delay}ms)`;
+            log(
+              `<span class="t">${elapsed()}</span> attempt ${attempt} failed with ${why} → waiting ${delay}ms${source}`,
+              "retry",
+            );
+          },
+        };
+
+        try {
+          const res = await retryFetch("/api/demo", { method }, policy);
+          const body = await res.text();
+          const verdict = res.ok ? "ok" : "gave-up";
+          log(
+            `<span class="t">${elapsed()}</span> response ${res.status} — ${res.ok ? "success" : "retry budget used up, returning the last response"}`,
+            verdict,
+          );
+          if (res.ok) log(`body: <code>${body}</code>`, "muted");
+          statusEl.textContent = res.ok ? `200 OK after ${elapsed()}` : `${res.status} (no more retries)`;
+          statusEl.className = `status ${res.ok ? "ok" : "gave-up"}`;
+        } catch (err) {
+          log(`<span class="t">${elapsed()}</span> ${err.name}: ${err.message}`, "failed");
+          if (err.attempts) {
+            for (const a of err.attempts) {
+              log(`  attempt ${a.attempt}: ${a.error?.message ?? a.status}, waited ${a.delay}ms`, "muted");
+            }
+          }
+          statusEl.textContent = `${err.name} after ${elapsed()}`;
+          statusEl.className = "status failed";
+        } finally {
+          running = false;
+        }
+      });
+
+      // Show the schedule the policy would use, for reference.
+      const schedule = [1, 2, 3, 4].map((n) => computeDelay(n, { baseDelay: 300, factor: 2, jitter: 0.5 }));
+      log(`example waits (jitter 0.5, random): ${schedule.join(", ")} ms`, "muted");
+      log(`parseRetryAfter("Wed, 09 Dec 2026 15:36:41 GMT") → ${parseRetryAfter("Wed, 09 Dec 2026 15:36:41 GMT", Date.parse("Wed, 09 Dec 2026 15:36:11 GMT"))}ms`, "muted");
+    </script>
+  </body>
+</html>

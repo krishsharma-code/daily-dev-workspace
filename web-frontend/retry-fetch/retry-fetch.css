@@ -1,0 +1,196 @@
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --line: #262b36;
+  --text: #e6e9ef;
+  --muted: #8b93a5;
+  --accent: #6ee7b7;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --retry: #93c5fd;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 2.5rem 1.25rem 4rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main {
+  max-width: 62rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.25rem;
+}
+
+h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 0;
+  max-width: 46rem;
+  color: var(--muted);
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: var(--accent);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.1rem 1.15rem;
+}
+
+#controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.9rem 1.1rem;
+  align-items: end;
+}
+
+#controls label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+#controls label.check {
+  grid-column: 1 / -1;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  color: var(--text);
+  background: #10131a;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+
+input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0.55rem 1.2rem;
+  font-weight: 600;
+  color: #06281d;
+  background: var(--accent);
+  border-color: transparent;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.07);
+}
+
+.status {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.status.busy {
+  color: var(--retry);
+}
+
+.status.ok {
+  color: var(--accent);
+}
+
+.status.gave-up {
+  color: var(--warn);
+}
+
+.status.failed {
+  color: var(--bad);
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+
+.log:empty::after {
+  content: "nothing sent yet";
+  color: var(--muted);
+}
+
+.entry {
+  padding: 0.4rem 0.55rem;
+  border-left: 2px solid var(--line);
+  background: #10131a;
+  border-radius: 0 6px 6px 0;
+  word-break: break-word;
+}
+
+.entry .t {
+  display: inline-block;
+  min-width: 4.2rem;
+  color: var(--muted);
+}
+
+.entry.retry {
+  border-left-color: var(--retry);
+}
+
+.entry.ok {
+  border-left-color: var(--accent);
+}
+
+.entry.gave-up {
+  border-left-color: var(--warn);
+}
+
+.entry.failed {
+  border-left-color: var(--bad);
+}
+
+.entry.muted {
+  color: var(--muted);
+}
+
+footer p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
