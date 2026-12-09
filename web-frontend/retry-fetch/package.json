@@ -1,0 +1,11 @@
+{
+  "name": "retry-fetch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free retry policy for fetch: idempotent-only replay, jittered exponential backoff, Retry-After support, deadlines and abort awareness.",
+  "main": "retry-fetch.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
