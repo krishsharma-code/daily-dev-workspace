@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RSVP &amp; Waitlist</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>RSVP &amp; Waitlist</h1>
+        <p class="tagline">
+          Limited seats. A free seat is held for a few minutes, then passed down
+          the line in the order people asked.
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="load-example" class="ghost">Load example</button>
+        <button type="button" id="refresh" class="ghost">Refresh</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel create" aria-labelledby="create-heading">
+        <h2 id="create-heading">New event</h2>
+        <form id="create-form" class="row" autocomplete="off">
+          <label>
+            <span>Name</span>
+            <input name="name" required maxlength="80" placeholder="Rooftop Listening Session" />
+          </label>
+          <label class="narrow">
+            <span>Seats</span>
+            <input name="capacity" type="number" min="1" max="5000" value="3" required />
+          </label>
+          <label class="narrow">
+            <span>Hold (min)</span>
+            <input name="hold_minutes" type="number" min="1" max="10080" value="15" required />
+          </label>
+          <label>
+            <span>Starts (optional)</span>
+            <input name="starts_at" type="datetime-local" />
+          </label>
+          <button type="submit">Create</button>
+        </form>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="events" class="events"></div>
+
+      <p class="empty" id="empty" hidden>
+        No events yet. Create one above, or load the example to see the waitlist
+        do its work.
+      </p>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

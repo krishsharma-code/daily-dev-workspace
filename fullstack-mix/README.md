@@ -39,6 +39,11 @@ Mixed projects that combine a front end and a back end. Each project is split in
   days away and shift caps, with least-loaded/least-recent tie-breaks and a
   fairness report that names every unfilled slot: a stdlib Python server
   (SQLite + REST API, scheduling engine) with a vanilla HTML/CSS/JS console.
+- [`rsvp-waitlist/`](rsvp-waitlist/) — run a limited-seat guest list: free seats
+  are held for a few minutes before they are claimed, everyone past capacity
+  waits in ticket order, and a freed seat goes to the front of the line: a
+  stdlib Python server (SQLite + REST API, seat/hold engine) with a vanilla
+  HTML/CSS/JS console.
 
 ## Conventions
 
