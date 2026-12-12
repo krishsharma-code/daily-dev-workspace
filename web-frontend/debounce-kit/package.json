@@ -1,0 +1,11 @@
+{
+  "name": "debounce-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free debounce, throttle and per-key debounce with leading/trailing edges, maxWait, flush/cancel and injectable timers.",
+  "main": "debounce-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
