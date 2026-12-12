@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>debounce-kit — live demo</title>
+    <link rel="stylesheet" href="debounce-kit.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>debounce-kit</h1>
+        <p class="lede">
+          Three schedulers, no dependencies. Type, scroll and edit below: each panel
+          counts what the browser fired against what actually ran, so the saving is
+          visible rather than claimed.
+        </p>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>debounce &mdash; one search per quiet period</h2>
+          <span class="badge" id="search-state">idle</span>
+        </div>
+        <p class="hint">
+          <code>debounce(runSearch, { wait: 250 })</code> &mdash; every keystroke re-arms
+          the timer; only the pause at the end runs a search.
+        </p>
+
+        <input
+          id="search"
+          type="search"
+          placeholder="Try typing “button”, “modal”, “grid”…"
+          autocomplete="off"
+          aria-label="Search the component list"
+        />
+
+        <div class="counters">
+          <div><strong id="keystrokes">0</strong><span>keystrokes</span></div>
+          <div><strong id="searches">0</strong><span>searches run</span></div>
+          <div><strong id="skipped">0</strong><span>calls saved</span></div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="search-flush">Flush now</button>
+          <button type="button" id="search-cancel" class="ghost">Cancel pending</button>
+        </div>
+
+        <ul id="results" class="results"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>throttle &mdash; a fixed cadence while scrolling</h2>
+          <span class="badge" id="scroll-state">idle</span>
+        </div>
+        <p class="hint">
+          <code>throttle(onScroll, { wait: 120 })</code> &mdash; the handler runs at most
+          once per window and always ends with the newest position.
+        </p>
+
+        <div class="scrollbox" id="scrollbox" tabindex="0">
+          <div class="scroll-inner" id="scroll-inner"></div>
+        </div>
+
+        <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+        <div class="counters">
+          <div><strong id="scroll-events">0</strong><span>scroll events</span></div>
+          <div><strong id="scroll-runs">0</strong><span>handler runs</span></div>
+          <div><strong id="scroll-percent">0%</strong><span>reported position</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>debounceBy &mdash; one channel per field</h2>
+          <span class="badge" id="form-state">idle</span>
+        </div>
+        <p class="hint">
+          <code>debounceBy(save, { wait: 600, key: (field) =&gt; field })</code> &mdash;
+          each field saves on its own quiet period; edits to one never delay another.
+        </p>
+
+        <div class="fields">
+          <label>
+            <span>Title</span>
+            <input id="field-title" value="Weekly notes" autocomplete="off" />
+          </label>
+          <label>
+            <span>Body</span>
+            <textarea id="field-body" rows="3">Each field saves itself.</textarea>
+          </label>
+          <label>
+            <span>Tags</span>
+            <input id="field-tags" value="draft, frontend" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="form-flush">Save all now</button>
+        </div>
+
+        <p class="pending-line">
+          Pending: <code id="pending-keys">&mdash;</code>
+        </p>
+
+        <ol id="saves" class="log"></ol>
+      </section>
+
+      <section class="panel code">
+        <h2>Use it</h2>
+        <pre><code>import { debounce, throttle, debounceBy } from "./debounce-kit.js";
+
+const search = debounce(runSearch, { wait: 250 });
+input.addEventListener("input", (e) =&gt; search(e.target.value));
+
+const onScroll = throttle(updateProgress, { wait: 120 });
+window.addEventListener("scroll", onScroll, { passive: true });
+
+const save = debounceBy(persistField, {
+  wait: 600,
+  key: (field) =&gt; field,
+  onError: (err) =&gt; console.error(err),
+});
+field.addEventListener("input", () =&gt; save("title", value));</code></pre>
+      </section>
+    </main>
+
+    <script type="module">
+      import { debounce, throttle, debounceBy } from "./debounce-kit.js";
+
+      const $ = (id) => document.getElementById(id);
+      const now = () => performance.now();
+
+      /* ---------------------------------------------------------- */
+      /* 1. Debounced search                                         */
+      /* ---------------------------------------------------------- */
+
+      const COMPONENTS = [
+        "accordion", "alert banner", "avatar stack", "breadcrumbs", "button group",
+        "carousel", "checkbox row", "chip input", "combobox", "command palette",
+        "context menu", "data grid", "date picker", "dialog modal", "drawer panel",
+        "dropdown menu", "empty state", "file uploader", "filter bar", "form field",
+        "hover card", "icon button", "inline edit", "kanban board", "lightbox",
+        "list view", "menu bar", "notification toast", "pagination", "popover",
+        "progress bar", "radio group", "rating stars", "resizable split", "search box",
+        "segmented control", "select menu", "side nav", "skeleton loader", "slider",
+        "snackbar", "spinner", "split button", "stepper", "switch toggle",
+        "table header", "tabs", "tag list", "timeline", "tooltip", "tree view",
+        "upload dropzone", "virtual list", "wizard steps",
+      ];
+
+      let keystrokes = 0;
+      let searches = 0;
+
+      const results = $("results");
+
+      function render(list, note) {
+        results.innerHTML = "";
+        if (note) {
+          const li = document.createElement("li");
+          li.className = "note";
+          li.textContent = note;
+          results.append(li);
+          return;
+        }
+        for (const name of list) {
+          const li = document.createElement("li");
+          li.textContent = name;
+          results.append(li);
+        }
+      }
+
+      function runSearch(term) {
+        searches += 1;
+        $("searches").textContent = String(searches);
+        $("skipped").textContent = String(Math.max(0, keystrokes - searches));
+        $("search-state").textContent = `ran "${term}"`;
+
+        const query = term.trim().toLowerCase();
+        const matches = query
+          ? COMPONENTS.filter((name) => name.includes(query))
+          : COMPONENTS.slice(0, 8);
+        render(matches, matches.length ? null : `No component matches “${term}”`);
+      }
+
+      const search = debounce(runSearch, {
+        wait: 250,
+        onError: (error) => console.error(error),
+      });
+
+      const tickState = () => {
+        $("search-state").textContent = search.pending() ? "waiting…" : "idle";
+      };
+
+      $("search").addEventListener("input", (event) => {
+        keystrokes += 1;
+        $("keystrokes").textContent = String(keystrokes);
+        search(event.target.value);
+        tickState();
+        setTimeout(tickState, 260);
+      });
+
+      $("search-flush").addEventListener("click", () => {
+        search.flush();
+        tickState();
+      });
+
+      $("search-cancel").addEventListener("click", () => {
+        search.cancel();
+        tickState();
+      });
+
+      render(COMPONENTS.slice(0, 8), null);
+
+      /* ---------------------------------------------------------- */
+      /* 2. Throttled scroll                                         */
+      /* ---------------------------------------------------------- */
+
+      const box = $("scrollbox");
+      const inner = $("scroll-inner");
+      inner.style.height = "1400px";
+      inner.innerHTML = "<span>scroll inside this box</span>";
+
+      let events = 0;
+      let runs = 0;
+
+      const report = () => {
+        const max = box.scrollHeight - box.clientHeight;
+        const percent = max > 0 ? Math.round((box.scrollTop / max) * 100) : 0;
+        runs += 1;
+        $("scroll-runs").textContent = String(runs);
+        $("scroll-percent").textContent = `${percent}%`;
+        $("progress-bar").style.width = `${percent}%`;
+      };
+
+      const onScroll = throttle(report, {
+        wait: 120,
+        onError: (error) => console.error(error),
+      });
+
+      box.addEventListener(
+        "scroll",
+        () => {
+          events += 1;
+          $("scroll-events").textContent = String(events);
+          onScroll();
+          $("scroll-state").textContent = onScroll.pending() ? "throttled" : "ran";
+          setTimeout(() => {
+            if (!onScroll.pending()) $("scroll-state").textContent = "idle";
+          }, 140);
+        },
+        { passive: true },
+      );
+
+      /* ---------------------------------------------------------- */
+      /* 3. Per-key debounce                                         */
+      /* ---------------------------------------------------------- */
+
+      const saveLog = $("saves");
+      const drafts = {};
+
+      function persistField(field, value) {
+        drafts[field] = value;
+        const li = document.createElement("li");
+        const stamp = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        li.textContent = `${stamp}  saved ${field} → ${JSON.stringify(value)}`;
+        saveLog.prepend(li);
+        while (saveLog.children.length > 8) saveLog.lastElementChild.remove();
+        $("form-state").textContent = `saved ${field}`;
+      }
+
+      const save = debounceBy(persistField, {
+        wait: 600,
+        key: (field) => field,
+        onError: (error) => console.error(error),
+      });
+
+      const paintPending = () => {
+        const keys = save.pendingKeys();
+        $("pending-keys").textContent = keys.length ? keys.join(", ") : "—";
+        $("form-state").textContent = keys.length ? "waiting…" : "idle";
+      };
+
+      for (const field of ["title", "body", "tags"]) {
+        const input = $(`field-${field}`);
+        input.addEventListener("input", () => {
+          save(field, input.value);
+          paintPending();
+          setTimeout(paintPending, 620);
+        });
+      }
+
+      $("form-flush").addEventListener("click", () => {
+        save.flush();
+        paintPending();
+      });
+
+      paintPending();
+    </script>
+  </body>
+</html>
