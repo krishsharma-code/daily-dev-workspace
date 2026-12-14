@@ -15,6 +15,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`gitignore-rules/`](gitignore-rules/) — `.gitignore` pattern matching: anchoring, `**` segments, directory-only rules, last-match precedence and parent-directory exclusion
 - [`india-id-kit/`](india-id-kit/) — validate, normalise and mask Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, PIN and vehicle IDs
 - [`inr-money/`](inr-money/) — Indian rupee amounts: lakh/crore grouping, half-up rounding, tolerant parsing, amount in words
+- [`interval-tree/`](interval-tree/) — interval index for overlap and stabbing queries: half-open ranges, free-slot gaps, unions and covered length
 - [`json-diff/`](json-diff/) — RFC 6902 JSON Patch diff and apply
 - [`log-redactor/`](log-redactor/) — redact secrets and personal data from log text: tokens, keys, URL passwords, cards, e-mail, IPs and phone numbers
 - [`pagination-kit/`](pagination-kit/) — keyset (cursor) pagination with opaque, validated cursors
