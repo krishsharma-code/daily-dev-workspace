@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>scale-kit — chart scales without a charting library</title>
+    <link rel="stylesheet" href="scale-kit.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>scale-kit</h1>
+        <p class="lede">
+          Four scales, no dependencies. Every axis, grid line and bar below is
+          computed by <code>scale-kit.js</code> — the page holds no charting
+          library and no hard-coded tick labels.
+        </p>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Band &times; linear — bars with an inverted y-range</h2>
+          <span class="badge" id="readout">hover the plot</span>
+        </div>
+        <p class="hint">
+          <code>bandScale().paddingInner(0.28)</code> for the categories,
+          <code>linearScale().range([h, 0]).nice()</code> for the values. The
+          readout uses <code>invert()</code> on both scales.
+        </p>
+        <svg id="bars" viewBox="0 0 760 300" role="img" aria-label="Monthly revenue bar chart"></svg>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Logarithmic y — one decade per grid step</h2>
+          <span class="badge">p50 / p95 / p99</span>
+        </div>
+        <p class="hint">
+          <code>logScale().domain([8, 3000]).ticks()</code> gives the labelled
+          powers of ten; <code>minorTicks()</code> gives the faint lines between
+          them, so a 40&nbsp;ms request does not vanish next to a 2&nbsp;s one.
+        </p>
+        <svg id="log" viewBox="0 0 760 300" role="img" aria-label="Latency percentiles on a logarithmic axis"></svg>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Time — calendar-aligned ticks</h2>
+          <span class="badge">UTC weeks</span>
+        </div>
+        <p class="hint">
+          <code>timeScale().ticks("week")</code> lands on Mondays at UTC midnight
+          across the leap day, and <code>invert()</code> turns a pixel back into a
+          <code>Date</code>.
+        </p>
+        <svg id="time" viewBox="0 0 760 300" role="img" aria-label="Deploys over time"></svg>
+      </section>
+
+      <footer>
+        <p>
+          <code>npm test</code> runs 59 tests covering tick maths, reversed
+          domains, degenerate input and every validation path.
+        </p>
+      </footer>
+    </main>
+
+    <script type="module">
+      import { bandScale, linearScale, logScale, timeScale } from "./scale-kit.js";
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      /** Create an SVG element with attributes in one call. */
+      function el(tag, attrs = {}, text) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      const margin = { top: 18, right: 18, bottom: 46, left: 56 };
+      const width = 760;
+      const height = 300;
+      const plot = {
+        x0: margin.left,
+        x1: width - margin.right,
+        y0: margin.top,
+        y1: height - margin.bottom,
+      };
+
+      /** Draw the y grid and labels for a vertical scale. */
+      function drawYAxis(svg, scale, ticks, format = String) {
+        const group = el("g");
+        for (const tick of ticks) {
+          const y = scale.map(tick);
+          group.appendChild(
+            el("line", {
+              x1: plot.x0,
+              x2: plot.x1,
+              y1: y,
+              y2: y,
+              class: "grid",
+            }),
+          );
+          group.appendChild(
+            el(
+              "text",
+              { x: plot.x0 - 10, y: y + 4, class: "axis-label", "text-anchor": "end" },
+              format(tick),
+            ),
+          );
+        }
+        group.appendChild(
+          el("line", { x1: plot.x0, x2: plot.x0, y1: plot.y0, y2: plot.y1, class: "axis" }),
+        );
+        svg.appendChild(group);
+      }
+
+      /* ---------------------------------------------------------------- */
+      /* 1. Band × linear                                                  */
+      /* ---------------------------------------------------------------- */
+
+      const revenue = [
+        { month: "Jan", value: 420 },
+        { month: "Feb", value: 510 },
+        { month: "Mar", value: 470 },
+        { month: "Apr", value: 640 },
+        { month: "May", value: 720 },
+        { month: "Jun", value: 690 },
+        { month: "Jul", value: 880 },
+        { month: "Aug", value: 960 },
+      ];
+
+      function drawBars() {
+        const svg = document.getElementById("bars");
+        const x = bandScale()
+          .domain(revenue.map((row) => row.month))
+          .range([plot.x0, plot.x1])
+          .paddingInner(0.28)
+          .paddingOuter(0.14);
+
+        const y = linearScale()
+          .domain([0, Math.max(...revenue.map((row) => row.value))])
+          .range([plot.y1, plot.y0])
+          .nice();
+
+        drawYAxis(svg, y, y.ticks(5), (value) => `${value}k`);
+
+        for (const row of revenue) {
+          const top = y.map(row.value);
+          svg.appendChild(
+            el("rect", {
+              x: x.map(row.month),
+              y: top,
+              width: x.bandwidth(),
+              height: plot.y1 - top,
+              rx: 3,
+              class: "bar",
+            }),
+          );
+          svg.appendChild(
+            el(
+              "text",
+              {
+                x: x.map(row.month) + x.bandwidth() / 2,
+                y: plot.y1 + 22,
+                class: "axis-label",
+                "text-anchor": "middle",
+              },
+              row.month,
+            ),
+          );
+        }
+
+        svg.appendChild(
+          el("line", { x1: plot.x0, x2: plot.x1, y1: plot.y1, y2: plot.y1, class: "axis" }),
+        );
+
+        // Hover readout: band invert() for the category, linear invert() for the value.
+        const readout = document.getElementById("readout");
+        const marker = el("line", { y1: plot.y0, y2: plot.y1, class: "cursor", opacity: 0 });
+        svg.appendChild(marker);
+
+        svg.addEventListener("mousemove", (event) => {
+          const box = svg.getBoundingClientRect();
+          const px = ((event.clientX - box.left) / box.width) * width;
+          const py = ((event.clientY - box.top) / box.height) * height;
+
+          const month = x.invert(px);
+          if (month === undefined || py < plot.y0 || py > plot.y1) {
+            readout.textContent = "hover the plot";
+            marker.setAttribute("opacity", 0);
+            return;
+          }
+
+          marker.setAttribute("x1", px);
+          marker.setAttribute("x2", px);
+          marker.setAttribute("opacity", 1);
+          readout.textContent = `${month}: ₹${Math.round(y.invert(py))}k`;
+        });
+
+        svg.addEventListener("mouseleave", () => {
+          readout.textContent = "hover the plot";
+          marker.setAttribute("opacity", 0);
+        });
+      }
+
+      /* ---------------------------------------------------------------- */
+      /* 2. Logarithmic y                                                  */
+      /* ---------------------------------------------------------------- */
+
+      const latency = [
+        { day: "Mon", p50: 42, p95: 180, p99: 610 },
+        { day: "Tue", p50: 38, p95: 165, p99: 540 },
+        { day: "Wed", p50: 51, p95: 240, p99: 880 },
+        { day: "Thu", p50: 46, p95: 190, p99: 720 },
+        { day: "Fri", p50: 58, p95: 320, p99: 1450 },
+        { day: "Sat", p50: 33, p95: 140, p99: 480 },
+        { day: "Sun", p50: 30, p95: 120, p99: 410 },
+      ];
+
+      function drawLog() {
+        const svg = document.getElementById("log");
+        const x = bandScale()
+          .domain(latency.map((row) => row.day))
+          .range([plot.x0, plot.x1])
+          .paddingInner(0.4)
+          .paddingOuter(0.2);
+
+        const y = logScale().domain([10, 3000]).range([plot.y1, plot.y0]);
+
+        for (const value of y.minorTicks()) {
+          svg.appendChild(
+            el("line", {
+              x1: plot.x0,
+              x2: plot.x1,
+              y1: y.map(value),
+              y2: y.map(value),
+              class: "grid grid-faint",
+            }),
+          );
+        }
+
+        drawYAxis(svg, y, y.ticks(), (value) => `${value} ms`);
+
+        const series = [
+          { key: "p99", cls: "line line-3" },
+          { key: "p95", cls: "line line-2" },
+          { key: "p50", cls: "line line-1" },
+        ];
+
+        for (const { key, cls } of series) {
+          const points = latency.map((row) => `${x.map(row.day) + x.bandwidth() / 2},${y.map(row[key])}`);
+          svg.appendChild(el("polyline", { points: points.join(" "), class: cls }));
+          for (const row of latency) {
+            svg.appendChild(
+              el("circle", {
+                cx: x.map(row.day) + x.bandwidth() / 2,
+                cy: y.map(row[key]),
+                r: 3,
+                class: cls.replace("line", "dot"),
+              }),
+            );
+          }
+        }
+
+        for (const row of latency) {
+          svg.appendChild(
+            el(
+              "text",
+              {
+                x: x.map(row.day) + x.bandwidth() / 2,
+                y: plot.y1 + 22,
+                class: "axis-label",
+                "text-anchor": "middle",
+              },
+              row.day,
+            ),
+          );
+        }
+
+        svg.appendChild(
+          el("line", { x1: plot.x0, x2: plot.x1, y1: plot.y1, y2: plot.y1, class: "axis" }),
+        );
+      }
+
+      /* ---------------------------------------------------------------- */
+      /* 3. Time                                                           */
+      /* ---------------------------------------------------------------- */
+
+      const deploys = [
+        { at: new Date("2024-02-26T09:15:00Z"), count: 4 },
+        { at: new Date("2024-02-28T14:40:00Z"), count: 9 },
+        { at: new Date("2024-03-01T08:05:00Z"), count: 6 },
+        { at: new Date("2024-03-04T16:20:00Z"), count: 12 },
+        { at: new Date("2024-03-06T11:00:00Z"), count: 7 },
+        { at: new Date("2024-03-09T19:30:00Z"), count: 3 },
+        { at: new Date("2024-03-11T07:45:00Z"), count: 15 },
+        { at: new Date("2024-03-13T13:10:00Z"), count: 10 },
+      ];
+
+      function drawTime() {
+        const svg = document.getElementById("time");
+        const t = timeScale()
+          .domain([new Date("2024-02-26T00:00:00Z"), new Date("2024-03-14T00:00:00Z")])
+          .range([plot.x0, plot.x1]);
+
+        const y = linearScale().domain([0, 16]).range([plot.y1, plot.y0]).nice();
+
+        drawYAxis(svg, y, y.ticks(4));
+
+        const fmt = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
+
+        for (const tick of t.ticks("week")) {
+          const px = t.map(tick);
+          svg.appendChild(
+            el("line", { x1: px, x2: px, y1: plot.y0, y2: plot.y1, class: "grid grid-faint" }),
+          );
+          svg.appendChild(
+            el(
+              "text",
+              { x: px, y: plot.y1 + 22, class: "axis-label", "text-anchor": "middle" },
+              fmt.format(tick),
+            ),
+          );
+        }
+
+        const points = deploys.map((row) => `${t.map(row.at)},${y.map(row.count)}`);
+        svg.appendChild(el("polyline", { points: points.join(" "), class: "line line-1" }));
+        for (const row of deploys) {
+          svg.appendChild(
+            el("circle", { cx: t.map(row.at), cy: y.map(row.count), r: 4, class: "dot dot-1" }),
+          );
+        }
+
+        svg.appendChild(
+          el("line", { x1: plot.x0, x2: plot.x1, y1: plot.y1, y2: plot.y1, class: "axis" }),
+        );
+
+        // One annotation proving invert() returns a Date, not a number.
+        const probe = t.invert(plot.x0 + (plot.x1 - plot.x0) / 2);
+        svg.appendChild(
+          el(
+            "text",
+            { x: plot.x0, y: plot.y0 - 4, class: "annotation" },
+            `invert(midpoint) → ${probe.toISOString().slice(0, 10)}`,
+          ),
+        );
+      }
+
+      drawBars();
+      drawLog();
+      drawTime();
+    </script>
+  </body>
+</html>
