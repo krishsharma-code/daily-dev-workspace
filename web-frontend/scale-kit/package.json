@@ -1,0 +1,11 @@
+{
+  "name": "scale-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free chart scales: linear, log, band and time, with clean 1-2-5 ticks, inversion, clamping and calendar-aligned time ticks.",
+  "main": "scale-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
