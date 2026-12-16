@@ -1,0 +1,7 @@
+invoice_no,issued_on,amount,currency,paid,vendor,notes
+INV-1001,2026-04-02,1250.50,INR,true,Aurora Print House,"Paper, 500 sheets"
+INV-1002,02/04/2026,89.999,INR,no,Basalt Traders,
+INV-1003,2026-04-05,0,INR,yes,Coral Stationers,
+INV-1001,2026-04-06,450,INR,no,Delta Couriers,re-issued by hand
+INV-1005,2026-04-07,-20,INR,maybe,Echo Foods,refund pending
+INV-1006,2026-04-08,3800,USD,yes,Foxtrot Cloud,annual plan
