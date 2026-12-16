@@ -7,6 +7,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`backoff-planner/`](backoff-planner/) — deadline-aware retry scheduling: capped exponential backoff, jitter, `Retry-After`
 - [`business-hours/`](business-hours/) — business-hours aware scheduling: working windows, holidays, SLA deadlines
 - [`cron-schedule/`](cron-schedule/) — parse five-field cron expressions and compute upcoming fire times
+- [`csv-schema/`](csv-schema/) — declarative column contracts for tabular data: typed coercion, per-cell errors with row numbers, uniqueness, header checks
 - [`data-cleaner/`](data-cleaner/) — clean and normalise tabular records
 - [`dep-graph/`](dep-graph/) — deterministic dependency graph: ordering, layers, cycles, impact
 - [`env-schema/`](env-schema/) — typed, validated environment configuration: defaults, enums, ranges, lists, secrets and `.env` parsing
