@@ -1,0 +1,11 @@
+{
+  "name": "svg-path-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM-free SVG path geometry: parse, flatten, measure, sample and transform path data.",
+  "main": "svg-path-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
