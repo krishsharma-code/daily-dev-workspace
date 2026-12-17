@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>svg-path-kit — path geometry playground</title>
+  <link rel="stylesheet" href="svg-path-kit.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <h1>svg-path-kit</h1>
+      <p class="lede">
+        Path geometry with no DOM and no <code>getTotalLength()</code>: parse,
+        flatten, measure, sample and transform SVG path data in plain JavaScript.
+      </p>
+    </header>
+
+    <section class="card">
+      <label class="field">
+        <span class="field-label">Path data (<code>d</code>)</span>
+        <textarea id="d" rows="3" spellcheck="false">M40 160 C40 40 160 40 160 160 S280 280 280 160 A60 60 0 0 1 340 100 L400 100 Q430 100 430 130 Z</textarea>
+      </label>
+
+      <div class="controls">
+        <label class="field">
+          <span class="field-label">Flatten tolerance</span>
+          <input id="tolerance" type="range" min="0.05" max="5" step="0.05" value="0.5" />
+        </label>
+        <label class="field">
+          <span class="field-label">Distance along path</span>
+          <input id="distance" type="range" min="0" max="1000" step="1" value="300" />
+        </label>
+        <label class="field field-check">
+          <input id="show-points" type="checkbox" checked />
+          <span>Show flattened points</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="stage">
+      <svg id="canvas" viewBox="0 0 480 300" role="img" aria-label="Path preview">
+        <rect class="grid" x="0" y="0" width="480" height="300" />
+        <path id="ghost" class="ghost" />
+        <g id="points" class="points"></g>
+        <path id="outline" class="outline" />
+        <rect id="bbox" class="bbox" />
+        <line id="tangent" class="tangent" />
+        <circle id="marker" class="marker" r="5" />
+      </svg>
+    </section>
+
+    <section class="card">
+      <dl class="stats" id="stats"></dl>
+      <pre class="code" id="code"></pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      parsePath,
+      normalizePath,
+      flattenPath,
+      pathLength,
+      pointAtLength,
+      pathBoundingBox,
+      pathArea,
+      transformPath,
+    } from "./svg-path-kit.js";
+
+    const $ = (id) => document.getElementById(id);
+    const dInput = $("d");
+    const toleranceInput = $("tolerance");
+    const distanceInput = $("distance");
+    const showPoints = $("show-points");
+    const outline = $("outline");
+    const ghost = $("ghost");
+    const pointsGroup = $("points");
+    const bboxRect = $("bbox");
+    const marker = $("marker");
+    const tangent = $("tangent");
+    const stats = $("stats");
+    const code = $("code");
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let lastLength = 0;
+
+    function row(label, value) {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      stats.append(dt, dd);
+    }
+
+    function render() {
+      const d = dInput.value.trim();
+      const tolerance = Number(toleranceInput.value);
+      stats.replaceChildren();
+      pointsGroup.replaceChildren();
+
+      if (!d) {
+        for (const el of [outline, ghost, bboxRect, marker, tangent]) el.removeAttribute("d");
+        row("Status", "empty path");
+        return;
+      }
+
+      let geometry;
+      try {
+        geometry = {
+          segments: parsePath(d),
+          subpaths: flattenPath(d, { tolerance }),
+          length: pathLength(d, { tolerance }),
+          box: pathBoundingBox(d, { tolerance }),
+          area: pathArea(d, { tolerance }),
+        };
+      } catch (error) {
+        for (const el of [outline, ghost]) el.removeAttribute("d");
+        row("Status", `parse error — ${error.message}`);
+        return;
+      }
+
+      const { segments, subpaths, length, box, area } = geometry;
+      lastLength = length;
+
+      // Draw the path twice: a faint original and the flattened polyline.
+      const flattenedD = subpaths
+        .map((sp) => {
+          const pts = sp.points.map((p) => `${p.x} ${p.y}`).join(" L");
+          return `M${pts}${sp.closed ? " Z" : ""}`;
+        })
+        .join(" ");
+
+      ghost.setAttribute("d", d);
+      outline.setAttribute("d", flattenedD);
+
+      if (showPoints.checked) {
+        for (const sp of subpaths) {
+          for (const p of sp.points) {
+            const dot = document.createElementNS(SVG_NS, "circle");
+            dot.setAttribute("cx", p.x);
+            dot.setAttribute("cy", p.y);
+            dot.setAttribute("r", "2");
+            pointsGroup.append(dot);
+          }
+        }
+      }
+
+      bboxRect.setAttribute("x", box.x);
+      bboxRect.setAttribute("y", box.y);
+      bboxRect.setAttribute("width", box.width);
+      bboxRect.setAttribute("height", box.height);
+
+      distanceInput.max = String(Math.ceil(length));
+      const distance = Math.min(Number(distanceInput.value), length);
+      const point = pointAtLength(d, distance, { tolerance });
+      marker.setAttribute("cx", point.x);
+      marker.setAttribute("cy", point.y);
+
+      const tail = 26;
+      tangent.setAttribute("x1", point.x);
+      tangent.setAttribute("y1", point.y);
+      tangent.setAttribute("x2", point.x + Math.cos(point.angle) * tail);
+      tangent.setAttribute("y2", point.y + Math.sin(point.angle) * tail);
+
+      row("Segments", String(segments.length));
+      row("Flattened points", String(subpaths.reduce((n, sp) => n + sp.points.length, 0)));
+      row("Length", length.toFixed(2));
+      row("Bounds", `${box.x.toFixed(1)}, ${box.y.toFixed(1)} · ${box.width.toFixed(1)} × ${box.height.toFixed(1)}`);
+      row("Area", area.toFixed(2));
+      row("Point at distance", `${point.x.toFixed(2)}, ${point.y.toFixed(2)} @ ${(point.angle * 180 / Math.PI).toFixed(1)}°`);
+
+      code.textContent = [
+        "// normalised path data",
+        `normalizePath(d) // "${normalizePath(d)}"`,
+        "",
+        "// the same shape, translated +30x and scaled to 80%",
+        `transformPath(d, [0.8, 0, 0, 0.8, 30, 30]) // "${transformPath(d, [0.8, 0, 0, 0.8, 30, 30]).slice(0, 96)}…"`,
+      ].join("\n");
+    }
+
+    for (const el of [dInput, toleranceInput, distanceInput, showPoints]) {
+      el.addEventListener("input", render);
+    }
+    render();
+  </script>
+</body>
+</html>
