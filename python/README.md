@@ -14,6 +14,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`expr-eval/`](expr-eval/) — safe arithmetic and logic expression evaluator (no `eval`)
 - [`fiscal-year/`](fiscal-year/) — Indian fiscal year (April-March): FY and quarter of a date, bounds, labels and tolerant label parsing
 - [`gitignore-rules/`](gitignore-rules/) — `.gitignore` pattern matching: anchoring, `**` segments, directory-only rules, last-match precedence and parent-directory exclusion
+- [`hash-ring/`](hash-ring/) — consistent hashing: virtual nodes, weights, replica preference lists, and the remapping cost of a node change
 - [`india-id-kit/`](india-id-kit/) — validate, normalise and mask Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, PIN and vehicle IDs
 - [`inr-money/`](inr-money/) — Indian rupee amounts: lakh/crore grouping, half-up rounding, tolerant parsing, amount in words
 - [`interval-tree/`](interval-tree/) — interval index for overlap and stabbing queries: half-open ranges, free-slot gaps, unions and covered length
