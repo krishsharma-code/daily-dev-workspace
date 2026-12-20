@@ -44,6 +44,11 @@ Mixed projects that combine a front end and a back end. Each project is split in
   waits in ticket order, and a freed seat goes to the front of the line: a
   stdlib Python server (SQLite + REST API, seat/hold engine) with a vanilla
   HTML/CSS/JS console.
+- [`leave-ledger/`](leave-ledger/) — keep leave balances honest: every credit is
+  a dated lot, a request spends the days that expire soonest, a cancellation puts
+  them back where they came from, and year end carries only what the cap allows:
+  a stdlib Python server (SQLite + REST API, lot engine) with a vanilla
+  HTML/CSS/JS console.
 
 ## Conventions
 
