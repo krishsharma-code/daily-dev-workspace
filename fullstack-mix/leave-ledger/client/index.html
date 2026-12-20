@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leave Ledger</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Leave Ledger</h1>
+        <p class="tagline">
+          Leave kept as dated credit lots. A request spends the days that expire
+          soonest, a cancellation puts them back, and year end carries only what
+          the cap allows.
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <label class="as-of">
+          <span>As of</span>
+          <input type="date" id="as-of" />
+        </label>
+        <button type="button" id="load-example" class="ghost">Load example</button>
+        <button type="button" id="refresh" class="ghost">Refresh</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="summary" aria-label="Ledger totals">
+        <div class="stat">
+          <span class="stat-label">People</span>
+          <span class="stat-value" id="stat-people">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Available</span>
+          <span class="stat-value" id="stat-available">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Pending</span>
+          <span class="stat-value" id="stat-pending">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Approved</span>
+          <span class="stat-value" id="stat-approved">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Lapsed</span>
+          <span class="stat-value" id="stat-lapsed">0</span>
+        </div>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section class="panel" aria-labelledby="team-heading">
+        <div class="panel-head">
+          <h2 id="team-heading">Team</h2>
+          <p class="hint">Pick a person to see their lots and requests.</p>
+        </div>
+        <div id="team" class="team"></div>
+        <p class="empty" id="empty" hidden>
+          No one on the books yet. Press <strong>Load example</strong> for four
+          people with different policies, or add someone below.
+        </p>
+      </section>
+
+      <section class="panel detail" id="detail" hidden aria-labelledby="detail-heading">
+        <div class="panel-head">
+          <h2 id="detail-heading">Detail</h2>
+          <div class="detail-actions">
+            <button type="button" class="ghost" id="accrue">Accrue to date</button>
+            <button type="button" class="ghost" id="rollover">Roll over year</button>
+          </div>
+        </div>
+        <div id="detail-body"></div>
+      </section>
+
+      <div class="columns">
+        <section class="panel" aria-labelledby="request-heading">
+          <h2 id="request-heading">Book leave</h2>
+          <form id="request-form" class="form" autocomplete="off">
+            <label>
+              <span>Person</span>
+              <select name="employee" id="request-employee" required></select>
+            </label>
+            <div class="pair">
+              <label>
+                <span>From</span>
+                <input type="date" name="start_on" required />
+              </label>
+              <label>
+                <span>To</span>
+                <input type="date" name="end_on" />
+              </label>
+            </div>
+            <label>
+              <span>Portion</span>
+              <select name="portion">
+                <option value="full">Full day(s)</option>
+                <option value="half">Half day</option>
+              </select>
+            </label>
+            <label>
+              <span>Reason (optional)</span>
+              <input name="reason" maxlength="200" placeholder="Family function" />
+            </label>
+            <button type="submit">Book</button>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="requests-heading">
+          <div class="panel-head">
+            <h2 id="requests-heading">Requests</h2>
+            <p class="hint">Approve, turn down or cancel.</p>
+          </div>
+          <div id="requests"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="new-heading">
+        <h2 id="new-heading">Add a person</h2>
+        <form id="employee-form" class="form inline" autocomplete="off">
+          <label>
+            <span>Code</span>
+            <input name="code" required maxlength="48" placeholder="priya-nair" />
+          </label>
+          <label>
+            <span>Name</span>
+            <input name="name" required maxlength="80" placeholder="Priya Nair" />
+          </label>
+          <label>
+            <span>Joined</span>
+            <input type="date" name="joined_on" required />
+          </label>
+          <label class="narrow">
+            <span>Days / month</span>
+            <input name="monthly_accrual" type="number" step="0.25" min="0" max="31" value="1.5" />
+          </label>
+          <label class="narrow">
+            <span>Carry cap</span>
+            <input name="carry_cap" type="number" step="1" min="0" max="365" value="12" />
+          </label>
+          <label class="narrow">
+            <span>Carry months</span>
+            <input name="carry_months" type="number" step="1" min="0" max="12" value="3" />
+          </label>
+          <label class="narrow">
+            <span>May go negative</span>
+            <input name="max_negative" type="number" step="0.5" min="0" max="60" value="0" />
+          </label>
+          <button type="submit">Add</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
