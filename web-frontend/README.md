@@ -13,6 +13,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 - [`keyboard-shortcuts/`](keyboard-shortcuts/) — shortcut registry with chord/sequence matching, scopes and platform-aware labels.
 - [`number-kit/`](number-kit/) — `Intl`-backed number, currency, percentage and compact formatting with a tolerant parser, drift-free step rounding and plural selection.
 - [`retry-fetch/`](retry-fetch/) — retry policy for `fetch`: idempotent-only replay, jittered exponential backoff, `Retry-After`, deadlines and abort awareness.
+- [`roving-focus/`](roving-focus/) — keyboard navigation core for composite widgets: roving tabindex over usable items only, wrap/clamp policies, 2-D grids, RTL and typeahead.
 - [`scale-kit/`](scale-kit/) — chart scales without a charting library: linear, log, band and time, with 1-2-5 ticks, inversion, clamping and calendar-aligned time ticks.
 - [`snippet-kit/`](snippet-kit/) — match-centred search snippets with merged, Unicode-safe highlight ranges, HTML escaping and word-boundary ellipsis trimming.
 - [`sort-kit/`](sort-kit/) — locale-aware comparators and a stable multi-key sorter with natural ordering and direction-independent blank placement.
