@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>roving-focus — keyboard navigation for composite widgets</title>
+  <link rel="stylesheet" href="roving-focus.css" />
+</head>
+<body>
+  <header>
+    <h1>roving-focus</h1>
+    <p class="lede">
+      One item is tabbable at a time. Arrow keys move focus over the <em>usable</em>
+      items only, <code>Home</code>/<code>End</code> jump to the ends, and typing jumps
+      by label. Click a widget, then use the keyboard.
+    </p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Listbox <small>vertical, no wrap, typeahead</small></h2>
+      <div class="panel">
+        <div id="fruit-list" class="list" role="listbox" aria-label="Fruits">
+          <div class="item" role="option" tabindex="0" data-item>Apple</div>
+          <div class="item" role="option" tabindex="-1" data-item>Apricot</div>
+          <div class="item" role="option" tabindex="-1" data-item>Banana</div>
+          <div class="item is-disabled" role="option" tabindex="-1" aria-disabled="true" data-item>Blueberry (unavailable)</div>
+          <div class="item" role="option" tabindex="-1" data-item>Cherry</div>
+          <div class="item" role="option" tabindex="-1" data-item>Custard apple</div>
+          <div class="item" role="option" tabindex="-1" data-item>Date</div>
+        </div>
+        <p class="hint">Try <kbd>↓</kbd> from Banana — it skips the disabled row. Then type <kbd>c</kbd>, <kbd>c</kbd> to cycle.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Grid <small>3 columns, two dead cells</small></h2>
+      <div class="panel">
+        <div id="seat-grid" class="grid" role="grid" aria-label="Seats">
+          <div class="item" role="gridcell" tabindex="0" data-item>A1</div>
+          <div class="item" role="gridcell" tabindex="-1" data-item>A2</div>
+          <div class="item" role="gridcell" tabindex="-1" data-item>A3</div>
+          <div class="item" role="gridcell" tabindex="-1" data-item>B1</div>
+          <div class="item is-disabled" role="gridcell" tabindex="-1" aria-disabled="true" data-item>B2</div>
+          <div class="item" role="gridcell" tabindex="-1" data-item>B3</div>
+          <div class="item" role="gridcell" tabindex="-1" data-item>C1</div>
+          <div class="item is-disabled" role="gridcell" tabindex="-1" aria-disabled="true" data-item>C2</div>
+          <div class="item" role="gridcell" tabindex="-1" data-item>C3</div>
+        </div>
+        <p class="hint"><kbd>←</kbd> <kbd>→</kbd> stay in the row, <kbd>↑</kbd> <kbd>↓</kbd> move a row and wrap around the column.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Tab strip <small>horizontal, wraps</small></h2>
+      <div class="panel">
+        <label class="switch">
+          <input type="checkbox" id="rtl-toggle" /> Right-to-left layout
+        </label>
+        <div id="tabs" class="tabs" role="tablist" aria-label="Sections">
+          <div class="item" role="tab" tabindex="0" aria-selected="true" data-item>Overview</div>
+          <div class="item" role="tab" tabindex="-1" aria-selected="false" data-item>Activity</div>
+          <div class="item" role="tab" tabindex="-1" aria-selected="false" data-item>Members</div>
+          <div class="item" role="tab" tabindex="-1" aria-selected="false" data-item>Settings</div>
+        </div>
+        <p class="hint">With right-to-left on, <kbd>←</kbd> moves forward and <kbd>→</kbd> back, as the layout reads.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Key log</h2>
+      <ol id="log" class="log" aria-live="polite"></ol>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      createTypeaheadBuffer,
+      firstEnabled,
+      navigate,
+      resolveTypeahead,
+    } from "./roving-focus.js";
+
+    const log = document.getElementById("log");
+    let rtl = false;
+
+    document.getElementById("rtl-toggle").addEventListener("change", (event) => {
+      rtl = event.target.checked;
+      document.getElementById("tabs").dir = rtl ? "rtl" : "ltr";
+    });
+
+    function record(text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      log.prepend(li);
+      while (log.children.length > 8) log.lastElementChild.remove();
+    }
+
+    /**
+     * Wire one composite widget: roving tabindex plus the navigation core.
+     * The items handed to `navigate` are the DOM nodes themselves, so a
+     * custom `isDisabled` reads `aria-disabled` straight off the element.
+     */
+    function wire(container, options) {
+      const elements = [...container.querySelectorAll("[data-item]")];
+      const isDisabled = (_item, i) => elements[i].getAttribute("aria-disabled") === "true";
+      const labelOf = (_item, i) => elements[i].textContent.trim();
+      const typeahead = createTypeaheadBuffer();
+
+      let index = elements.findIndex((el) => el.tabIndex === 0);
+      if (index < 0) index = firstEnabled(elements, { isDisabled });
+
+      const focusIndex = (next) => {
+        if (next < 0 || next >= elements.length || next === index) return;
+        elements[index].tabIndex = -1;
+        elements[next].tabIndex = 0;
+        elements[next].focus();
+        if (options.select) options.select(elements[next]);
+        index = next;
+      };
+
+      container.addEventListener("focusin", (event) => {
+        const at = elements.indexOf(event.target);
+        if (at >= 0 && at !== index) {
+          elements[index].tabIndex = -1;
+          elements[at].tabIndex = 0;
+          index = at;
+        }
+      });
+
+      container.addEventListener("keydown", (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        if (event.key.length === 1 && event.key !== " ") {
+          const query = typeahead.push(event.key);
+          const result = resolveTypeahead({ items: elements, index, query, labelOf, isDisabled });
+          if (result.matched) {
+            focusIndex(result.index);
+            record(`${options.name}: type "${query}" → ${labelOf(null, result.index)}`);
+            event.preventDefault();
+          }
+          return;
+        }
+
+        const result = navigate({
+          items: elements,
+          index,
+          key: event.key,
+          wrap: options.wrap ?? true,
+          orientation: options.orientation ?? "vertical",
+          cols: options.cols ?? 1,
+          rtl: options.rtl ? options.rtl() : false,
+          isDisabled,
+        });
+
+        if (!result.handled) return;
+        event.preventDefault();
+        if (result.index !== index && result.index >= 0) {
+          focusIndex(result.index);
+          record(`${options.name}: ${event.key} → ${labelOf(null, result.index)}`);
+        } else {
+          record(`${options.name}: ${event.key} (stays)`);
+        }
+      });
+    }
+
+    wire(document.getElementById("fruit-list"), { name: "list", wrap: false, orientation: "vertical" });
+    wire(document.getElementById("seat-grid"), { name: "grid", cols: 3 });
+    wire(document.getElementById("tabs"), {
+      name: "tabs",
+      orientation: "horizontal",
+      rtl: () => rtl,
+      select: (el) => {
+        for (const tab of document.querySelectorAll('#tabs [role="tab"]')) {
+          tab.setAttribute("aria-selected", String(tab === el));
+        }
+      },
+    });
+  </script>
+</body>
+</html>

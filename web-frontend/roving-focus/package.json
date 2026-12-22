@@ -1,0 +1,11 @@
+{
+  "name": "roving-focus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free keyboard navigation core for composite widgets: roving tabindex, disabled skipping, wrapping policy, 2-D grids, RTL and typeahead.",
+  "main": "roving-focus.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
