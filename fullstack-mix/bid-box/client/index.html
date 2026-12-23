@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bid Box — silent auction</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Bid Box</h1>
+      <p class="tagline">Name your ceiling. The price only moves when someone beats it.</p>
+    </div>
+    <div class="actions">
+      <label class="me">
+        <span>Bidding as</span>
+        <input id="me" type="email" placeholder="you@example.in" autocomplete="email">
+      </label>
+      <button id="load-example" class="btn">Load example</button>
+      <button id="refresh" class="btn btn-quiet">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    <section id="board" class="board" aria-label="Lots"></section>
+    <p id="empty" class="empty" hidden>
+      Nothing on the block yet. Press <strong>Load example</strong> to put three lots up.
+    </p>
+
+    <details class="panel">
+      <summary>List a new lot</summary>
+      <form id="new-lot" class="grid">
+        <label>Title<input name="title" required placeholder="Set of 4 ceramic mugs"></label>
+        <label>Opening price (₹)<input name="starting_price" type="number" min="1" step="1" required value="500"></label>
+        <label>Bid step (₹)<input name="increment" type="number" min="1" step="1" value="50"></label>
+        <label>Reserve (₹, optional)<input name="reserve_price" type="number" min="1" step="1" placeholder="none"></label>
+        <label>Open for (minutes)<input name="minutes" type="number" min="1" step="1" value="10"></label>
+        <label>Extension (seconds)<input name="extension_seconds" type="number" min="1" step="1" value="60"></label>
+        <button class="btn" type="submit">Put it up</button>
+      </form>
+    </details>
+  </main>
+
+  <footer class="foot">
+    <p>
+      A bid is a private ceiling. The price shown is the runner-up's ceiling plus one
+      step, so you never pay more than you have to. A bid in the final moments pushes
+      the close back, so nobody loses a lot to a snipe.
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
