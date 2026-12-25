@@ -9,6 +9,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 - [`debounce-kit/`](debounce-kit/) — debounce, throttle and per-key debounce with leading/trailing edges, `maxWait`, `flush`/`cancel` and injectable timers.
 - [`duration-kit/`](duration-kit/) — ISO 8601 duration parser, formatter, humanised labels and calendar-aware date arithmetic.
 - [`fuzzy-matcher/`](fuzzy-matcher/) — fuzzy subsequence matching and ranking for typeahead search.
+- [`input-mask/`](input-mask/) — format-as-you-type input masking: digit/letter tokens, lazy literals, caret preservation, pasted separators and multi-pattern fields.
 - [`form-validate/`](form-validate/) — declarative form validation: one schema, structured errors, sync and async rules.
 - [`keyboard-shortcuts/`](keyboard-shortcuts/) — shortcut registry with chord/sequence matching, scopes and platform-aware labels.
 - [`number-kit/`](number-kit/) — `Intl`-backed number, currency, percentage and compact formatting with a tolerant parser, drift-free step rounding and plural selection.
