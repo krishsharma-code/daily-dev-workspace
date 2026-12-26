@@ -1,0 +1,11 @@
+{
+  "name": "input-mask",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free format-as-you-type masking: digit/letter/any tokens, lazy literals, caret preservation, multi-pattern fields and a thin input binding.",
+  "main": "input-mask.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

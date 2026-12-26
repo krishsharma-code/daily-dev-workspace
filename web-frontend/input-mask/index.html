@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>input-mask — format-as-you-type masking</title>
+  <link rel="stylesheet" href="input-mask.css" />
+</head>
+<body>
+  <header>
+    <h1>input-mask</h1>
+    <p class="lede">
+      Type into any field. Separators appear only once something follows them, the caret
+      stays next to the character you just typed, and a paste keeps its own formatting.
+      Try editing in the middle of a filled value.
+    </p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Indian formats <small>maskValue on every keystroke</small></h2>
+      <div class="panel">
+        <label class="field">
+          <span class="label">Phone <code>(000) 000-0000</code></span>
+          <input id="phone" type="tel" inputmode="numeric" autocomplete="off" placeholder="98765 43210" />
+          <span class="meta" data-readout></span>
+        </label>
+
+        <label class="field">
+          <span class="label">Phone with prefix <code>+\9\1 00000 00000</code></span>
+          <input id="intl" type="tel" inputmode="numeric" autocomplete="off" placeholder="98765 43210" />
+          <span class="meta" data-readout></span>
+        </label>
+
+        <label class="field">
+          <span class="label">Aadhaar <code>0000 0000 0000</code></span>
+          <input id="aadhaar" type="text" inputmode="numeric" autocomplete="off" placeholder="12 digits" />
+          <span class="meta" data-readout></span>
+        </label>
+
+        <label class="field">
+          <span class="label">PAN <code>AAAAA0000A</code></span>
+          <input id="pan" type="text" autocomplete="off" placeholder="ABCDE1234F" />
+          <span class="meta" data-readout></span>
+        </label>
+
+        <label class="field">
+          <span class="label">GSTIN <code>00AAAAA0000A0Z*</code></span>
+          <input id="gstin" type="text" autocomplete="off" placeholder="27AAPFU0939F1ZV" />
+          <span class="meta" data-readout></span>
+        </label>
+
+        <label class="field">
+          <span class="label">IFSC <code>AAAA0******</code></span>
+          <input id="ifsc" type="text" autocomplete="off" placeholder="SBIN0001234" />
+          <span class="meta" data-readout></span>
+        </label>
+
+        <p class="hint">
+          Paste <code>+91 98765 43210</code> into the second field: the prefix survives.
+          Type the same digits one at a time and the <code>9</code> is never eaten by it.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Date <small>lazy separators</small></h2>
+      <div class="panel">
+        <label class="field">
+          <span class="label">Date <code>00/00/0000</code></span>
+          <input id="date" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" />
+          <span class="meta" data-readout></span>
+        </label>
+        <p class="hint">
+          Type <kbd>2</kbd><kbd>5</kbd> — you get <code>25</code>, not <code>25/</code>.
+          The third digit brings the slash with it.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Card <small>two patterns in one field</small></h2>
+      <div class="panel">
+        <label class="field">
+          <span class="label">Card <code>["0000 0000 0000 000", "0000 0000 0000 0000"]</code></span>
+          <input id="card" type="text" inputmode="numeric" autocomplete="off" placeholder="4111 1111 1111 1111" />
+          <span class="meta" data-readout></span>
+        </label>
+        <p class="hint">
+          The first pattern with room wins: 15 digits use the short grouping, the 16th
+          digit widens it.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Caret log <small>what applyMask returned</small></h2>
+      <div class="panel">
+        <ol id="log" class="log" aria-live="polite"></ol>
+        <p class="hint">Each line is one edit: the masked value and the caret offset it asked for.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { attachMask, isComplete, unmask } from "./input-mask.js";
+
+    const log = document.getElementById("log");
+    let lines = 0;
+
+    function record(message) {
+      const item = document.createElement("li");
+      item.textContent = message;
+      log.prepend(item);
+      lines += 1;
+      while (lines > 12) {
+        log.lastElementChild.remove();
+        lines -= 1;
+      }
+    }
+
+    function wire(id, mask, name) {
+      const input = document.getElementById(id);
+      const readout = input.parentElement.querySelector("[data-readout]");
+
+      attachMask(input, mask, {
+        onValue: (value) => {
+          const done = isComplete(value, mask);
+          readout.textContent = value
+            ? `${value.length} chars · unmask ${JSON.stringify(unmask(value, mask))} · ${done ? "complete" : "incomplete"}`
+            : "empty";
+          readout.classList.toggle("is-done", done);
+          record(`${name}: ${JSON.stringify(value)} — caret ${input.selectionStart}`);
+        },
+      });
+    }
+
+    wire("phone", "(000) 000-0000", "phone");
+    wire("intl", "+\\9\\1 00000 00000", "intl");
+    wire("aadhaar", "0000 0000 0000", "aadhaar");
+    wire("pan", "AAAAA0000A", "pan");
+    wire("gstin", "00AAAAA0000A0Z*", "gstin");
+    wire("ifsc", "AAAA0******", "ifsc");
+    wire("date", "00/00/0000", "date");
+    wire("card", ["0000 0000 0000 000", "0000 0000 0000 0000"], "card");
+  </script>
+</body>
+</html>
