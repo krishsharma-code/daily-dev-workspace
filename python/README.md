@@ -27,6 +27,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`sql-splitter/`](sql-splitter/) — split SQL scripts into statements: dialect-aware quoting, comments, `$tag$` bodies and `GO` batches
 - [`state-machine/`](state-machine/) — deterministic finite state machine: guards, hooks, history, Mermaid export
 - [`text-wrap/`](text-wrap/) — terminal-column aware text layout: display width, ANSI-safe wrapping and truncation
+- [`totp-kit/`](totp-kit/) — HOTP (RFC 4226) and TOTP (RFC 6238) one-time passwords: base32 secrets, constant-time verify with drift window, `otpauth://` URI build and parse
 - [`ulid-kit/`](ulid-kit/) — sortable timestamped 128-bit ids: monotonic generation, strict parsing, UUID interop
 
 ## Conventions
