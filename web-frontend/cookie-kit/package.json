@@ -1,0 +1,11 @@
+{
+  "name": "cookie-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free cookie parsing, serialization, expiry and request matching per RFC 6265.",
+  "main": "cookie-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

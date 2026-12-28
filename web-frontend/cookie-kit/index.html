@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>cookie-kit — parse, build and match cookies</title>
+  <link rel="stylesheet" href="cookie-kit.css" />
+</head>
+<body>
+  <header>
+    <h1>cookie-kit</h1>
+    <p class="lede">
+      Parse <code>Set-Cookie</code> and <code>Cookie</code> headers, build valid
+      <code>Set-Cookie</code> strings, and see which cookies a browser would send to a
+      request — all client-side, no dependencies.
+    </p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Parse a Set-Cookie header <small>live</small></h2>
+      <div class="panel">
+        <label class="field">
+          <span class="label">Set-Cookie</span>
+          <textarea id="set-cookie-input" rows="2" spellcheck="false">sid=abc%20123; Path=/app; Domain=.Example.com; Max-Age=3600; SameSite=Lax; Secure; HttpOnly</textarea>
+        </label>
+        <dl id="parsed-output" class="readout"></dl>
+        <p id="parsed-error" class="error" hidden></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Build a Set-Cookie header</h2>
+      <div class="panel">
+        <div class="grid">
+          <label class="field">
+            <span class="label">Name</span>
+            <input id="build-name" type="text" value="session" spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Value</span>
+            <input id="build-value" type="text" value="abc 123" spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Path</span>
+            <input id="build-path" type="text" value="/" spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Domain <small>optional</small></span>
+            <input id="build-domain" type="text" placeholder="example.com" spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Max-Age (seconds)</span>
+            <input id="build-maxage" type="number" value="3600" />
+          </label>
+          <label class="field">
+            <span class="label">SameSite</span>
+            <select id="build-samesite">
+              <option value="">(none)</option>
+              <option value="lax" selected>Lax</option>
+              <option value="strict">Strict</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+        </div>
+        <div class="checks">
+          <label><input id="build-secure" type="checkbox" checked /> Secure</label>
+          <label><input id="build-httponly" type="checkbox" checked /> HttpOnly</label>
+          <label><input id="build-partitioned" type="checkbox" /> Partitioned</label>
+        </div>
+        <output id="build-output" class="code-block"></output>
+        <p id="build-error" class="error" hidden></p>
+        <p class="hint">
+          Try a name starting with <code>__Host-</code> without <code>Path=/</code>, or
+          <code>SameSite=None</code> without Secure — the builder refuses what a browser would reject.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Which cookies get sent?</h2>
+      <div class="panel">
+        <label class="field">
+          <span class="label">Stored cookies <small>one Set-Cookie per line</small></span>
+          <textarea id="match-input" rows="5" spellcheck="false">session=abc; Path=/; Secure; HttpOnly
+theme=dark; Path=/; Max-Age=600
+prefs=compact; Path=/app; Domain=app.example.com
+admin=1; Path=/admin
+expired=1; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT</textarea>
+        </label>
+        <div class="grid">
+          <label class="field">
+            <span class="label">Host</span>
+            <input id="match-host" type="text" value="app.example.com" spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Path</span>
+            <input id="match-path" type="text" value="/app/admin" spellcheck="false" autocomplete="off" />
+          </label>
+          <div class="field checks">
+            <label><input id="match-secure" type="checkbox" checked /> HTTPS request</label>
+          </div>
+        </div>
+        <ol id="match-list" class="match-list"></ol>
+        <output id="match-output" class="code-block"></output>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      parseSetCookie,
+      serializeCookie,
+      selectCookies,
+      buildCookieHeader,
+    } from "./cookie-kit.js";
+
+    const $ = (id) => document.getElementById(id);
+
+    function showError(el, error) {
+      if (error) {
+        el.textContent = error.message ?? String(error);
+        el.hidden = false;
+      } else {
+        el.textContent = "";
+        el.hidden = true;
+      }
+    }
+
+    // --- Parse a Set-Cookie header ---
+    function renderParsed() {
+      const output = $("parsed-output");
+      const errorEl = $("parsed-error");
+      output.textContent = "";
+      try {
+        const cookie = parseSetCookie($("set-cookie-input").value);
+        showError(errorEl, null);
+        if (!cookie) {
+          output.innerHTML = '<dt>result</dt><dd>null — no usable name=value pair</dd>';
+          return;
+        }
+        const rows = {
+          name: cookie.name,
+          value: cookie.value,
+          path: cookie.path,
+          domain: cookie.domain,
+          expires: cookie.expires ? cookie.expires.toISOString() : null,
+          maxAge: cookie.maxAge,
+          secure: cookie.secure,
+          httpOnly: cookie.httpOnly,
+          sameSite: cookie.sameSite,
+          partitioned: cookie.partitioned,
+          priority: cookie.priority,
+          extensions: cookie.extensions.length
+            ? cookie.extensions.map((e) => `${e.name}=${e.value}`).join(", ")
+            : null,
+        };
+        for (const [key, value] of Object.entries(rows)) {
+          const dt = document.createElement("dt");
+          dt.textContent = key;
+          const dd = document.createElement("dd");
+          dd.textContent = value === null ? "—" : String(value);
+          output.append(dt, dd);
+        }
+      } catch (error) {
+        showError(errorEl, error);
+      }
+    }
+    $("set-cookie-input").addEventListener("input", renderParsed);
+
+    // --- Build a Set-Cookie header ---
+    function renderBuilt() {
+      const output = $("build-output");
+      const errorEl = $("build-error");
+      const options = {
+        path: $("build-path").value || undefined,
+        domain: $("build-domain").value || undefined,
+        maxAge: $("build-maxage").value === "" ? undefined : Number($("build-maxage").value),
+        sameSite: $("build-samesite").value || undefined,
+        secure: $("build-secure").checked,
+        httpOnly: $("build-httponly").checked,
+        partitioned: $("build-partitioned").checked,
+      };
+      try {
+        output.textContent = serializeCookie(
+          $("build-name").value,
+          $("build-value").value,
+          options,
+        );
+        showError(errorEl, null);
+      } catch (error) {
+        output.textContent = "";
+        showError(errorEl, error);
+      }
+    }
+    for (const el of document.querySelectorAll(
+      "#build-name, #build-value, #build-path, #build-domain, #build-maxage, #build-samesite, #build-secure, #build-httponly, #build-partitioned",
+    )) {
+      el.addEventListener("input", renderBuilt);
+      el.addEventListener("change", renderBuilt);
+    }
+
+    // --- Match cookies for a request ---
+    function renderMatched() {
+      const cookies = $("match-input")
+        .value.split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map(parseSetCookie)
+        .filter(Boolean);
+
+      const selected = selectCookies(cookies, {
+        host: $("match-host").value.trim(),
+        path: $("match-path").value || "/",
+        secure: $("match-secure").checked,
+      });
+
+      const list = $("match-list");
+      list.textContent = "";
+      for (const cookie of selected) {
+        const li = document.createElement("li");
+        li.textContent = `${cookie.name} (path ${cookie.path ?? "/"})`;
+        list.append(li);
+      }
+      $("match-output").textContent = selected.length ? buildCookieHeader(selected) : "(no cookies)";
+    }
+    for (const el of document.querySelectorAll(
+      "#match-input, #match-host, #match-path, #match-secure",
+    )) {
+      el.addEventListener("input", renderMatched);
+      el.addEventListener("change", renderMatched);
+    }
+
+    renderParsed();
+    renderBuilt();
+    renderMatched();
+  </script>
+</body>
+</html>

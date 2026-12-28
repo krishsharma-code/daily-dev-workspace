@@ -5,6 +5,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 ## Modules
 
 - [`color-kit/`](color-kit/) — dependency-free colour parsing, conversion, blending and WCAG contrast utilities.
+- [`cookie-kit/`](cookie-kit/) — RFC 6265 cookie parsing, `Set-Cookie` serialization, expiry, and domain/path request matching.
 - [`csv-table/`](csv-table/) — RFC 4180 CSV parser and writer with delimiter detection and object mapping.
 - [`debounce-kit/`](debounce-kit/) — debounce, throttle and per-key debounce with leading/trailing edges, `maxWait`, `flush`/`cancel` and injectable timers.
 - [`duration-kit/`](duration-kit/) — ISO 8601 duration parser, formatter, humanised labels and calendar-aware date arithmetic.
