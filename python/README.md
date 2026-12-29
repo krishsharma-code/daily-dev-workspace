@@ -14,6 +14,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`env-schema/`](env-schema/) — typed, validated environment configuration: defaults, enums, ranges, lists, secrets and `.env` parsing
 - [`expr-eval/`](expr-eval/) — safe arithmetic and logic expression evaluator (no `eval`)
 - [`fiscal-year/`](fiscal-year/) — Indian fiscal year (April-March): FY and quarter of a date, bounds, labels and tolerant label parsing
+- [`geohash-kit/`](geohash-kit/) — geohash encoding, decoding and grid navigation: neighbours, bounding-box covering, prefix helpers, haversine distance
 - [`gitignore-rules/`](gitignore-rules/) — `.gitignore` pattern matching: anchoring, `**` segments, directory-only rules, last-match precedence and parent-directory exclusion
 - [`hash-ring/`](hash-ring/) — consistent hashing over a ring of virtual nodes: weighted nodes, replica selection, rebalancing reports
 - [`india-id-kit/`](india-id-kit/) — validate, normalise and mask Aadhaar, PAN, GSTIN, IFSC, UPI, mobile, PIN and vehicle IDs
