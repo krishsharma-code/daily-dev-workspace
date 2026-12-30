@@ -4,6 +4,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 
 ## Modules
 
+- [`anchored-position-kit/`](anchored-position-kit/) — floating-element positioning maths: 12 placements, flip on overflow, cross-axis shift, arrow coordinates and available-space helpers, DOM-free.
 - [`color-kit/`](color-kit/) — dependency-free colour parsing, conversion, blending and WCAG contrast utilities.
 - [`cookie-kit/`](cookie-kit/) — RFC 6265 cookie parsing, `Set-Cookie` serialization, expiry, and domain/path request matching.
 - [`csv-table/`](csv-table/) — RFC 4180 CSV parser and writer with delimiter detection and object mapping.
