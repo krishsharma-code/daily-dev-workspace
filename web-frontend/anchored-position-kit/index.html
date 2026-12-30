@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>anchored-position-kit — floating placement playground</title>
+  <link rel="stylesheet" href="anchored-position-kit.css" />
+</head>
+<body>
+  <header>
+    <h1>anchored-position-kit</h1>
+    <p class="lede">
+      Where should a popover, tooltip or dropdown go? Drag the anchor around the
+      stage, pick a placement, and watch <code>computePosition</code> flip and
+      shift the floating box to keep it on screen.
+    </p>
+  </header>
+
+  <main>
+    <section class="controls panel">
+      <label class="field">
+        <span class="label">Placement</span>
+        <select id="placement">
+          <option value="bottom-start" selected>bottom-start</option>
+          <option value="bottom">bottom</option>
+          <option value="bottom-end">bottom-end</option>
+          <option value="top-start">top-start</option>
+          <option value="top">top</option>
+          <option value="top-end">top-end</option>
+          <option value="right-start">right-start</option>
+          <option value="right">right</option>
+          <option value="right-end">right-end</option>
+          <option value="left-start">left-start</option>
+          <option value="left">left</option>
+          <option value="left-end">left-end</option>
+        </select>
+      </label>
+
+      <label class="field field-narrow">
+        <span class="label">Gap</span>
+        <input id="gap" type="number" min="0" max="64" step="1" value="8" />
+      </label>
+
+      <label class="field field-narrow">
+        <span class="label">Padding</span>
+        <input id="padding" type="number" min="0" max="64" step="1" value="8" />
+      </label>
+
+      <label class="check">
+        <input id="flip" type="checkbox" checked />
+        <span>flip</span>
+      </label>
+
+      <label class="check">
+        <input id="shift" type="checkbox" checked />
+        <span>shift</span>
+      </label>
+
+      <label class="check">
+        <input id="arrow" type="checkbox" checked />
+        <span>arrow</span>
+      </label>
+    </section>
+
+    <section class="panel">
+      <div class="stage" id="stage" aria-label="Placement stage">
+        <button id="anchor" class="anchor" type="button" aria-describedby="readout">
+          Drag me
+        </button>
+
+        <div id="floating" class="floating" role="dialog" aria-label="Floating panel">
+          <div id="arrow" class="arrow" aria-hidden="true"></div>
+          <strong>Floating panel</strong>
+          <p class="muted">positioned by computePosition()</p>
+        </div>
+      </div>
+      <p class="hint">Drag the “Drag me” button — or use the arrow keys after focusing it — to move the anchor.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Result</h2>
+      <dl class="readout" id="readout"></dl>
+    </section>
+  </main>
+
+  <script type="module">
+    import { computePosition } from "./anchored-position-kit.js";
+
+    const stage = document.getElementById("stage");
+    const anchor = document.getElementById("anchor");
+    const floating = document.getElementById("floating");
+    const arrowEl = document.getElementById("arrow");
+    const readout = document.getElementById("readout");
+
+    const controls = {
+      placement: document.getElementById("placement"),
+      gap: document.getElementById("gap"),
+      padding: document.getElementById("padding"),
+      flip: document.getElementById("flip"),
+      shift: document.getElementById("shift"),
+      arrow: document.getElementById("arrow"),
+    };
+
+    const ARROW_SIZE = 12;
+
+    function number(input, fallback) {
+      const value = Number(input.value);
+      return Number.isFinite(value) && value >= 0 ? value : fallback;
+    }
+
+    function reposition() {
+      const stageRect = stage.getBoundingClientRect();
+      const anchorRect = anchor.getBoundingClientRect();
+
+      const result = computePosition({
+        anchor: {
+          left: anchorRect.left - stageRect.left,
+          top: anchorRect.top - stageRect.top,
+          width: anchorRect.width,
+          height: anchorRect.height,
+        },
+        floating: { width: floating.offsetWidth, height: floating.offsetHeight },
+        viewport: { width: stage.clientWidth, height: stage.clientHeight },
+        placement: controls.placement.value,
+        gap: number(controls.gap, 8),
+        padding: number(controls.padding, 8),
+        flip: controls.flip.checked,
+        shift: controls.shift.checked,
+        arrow: controls.arrow.checked ? { width: ARROW_SIZE, height: ARROW_SIZE } : null,
+      });
+
+      floating.style.transform = `translate(${result.x}px, ${result.y}px)`;
+
+      if (result.arrow) {
+        arrowEl.hidden = false;
+        arrowEl.style.transform = `translate(${result.arrow.x}px, ${result.arrow.y}px)`;
+      } else {
+        arrowEl.hidden = true;
+      }
+
+      const rows = [
+        ["placement", result.placement],
+        ["x, y", `${Math.round(result.x * 100) / 100}, ${Math.round(result.y * 100) / 100}`],
+        ["flipped", String(result.flipped)],
+        ["shifted", String(result.shifted)],
+        ["arrow", result.arrow ? `${Math.round(result.arrow.x)}, ${Math.round(result.arrow.y)}` : "—"],
+      ];
+      readout.replaceChildren(
+        ...rows.flatMap(([key, value]) => {
+          const dt = document.createElement("dt");
+          dt.textContent = key;
+          const dd = document.createElement("dd");
+          dd.textContent = value;
+          return [dt, dd];
+        }),
+      );
+    }
+
+    /* Drag the anchor inside the stage. */
+    function moveAnchor(left, top) {
+      const maxLeft = stage.clientWidth - anchor.offsetWidth;
+      const maxTop = stage.clientHeight - anchor.offsetHeight;
+      anchor.style.left = `${Math.min(Math.max(left, 0), Math.max(0, maxLeft))}px`;
+      anchor.style.top = `${Math.min(Math.max(top, 0), Math.max(0, maxTop))}px`;
+      reposition();
+    }
+
+    let dragOffset = null;
+
+    anchor.addEventListener("pointerdown", (event) => {
+      const anchorRect = anchor.getBoundingClientRect();
+      dragOffset = { x: event.clientX - anchorRect.left, y: event.clientY - anchorRect.top };
+      anchor.setPointerCapture(event.pointerId);
+      anchor.classList.add("dragging");
+    });
+
+    anchor.addEventListener("pointermove", (event) => {
+      if (!dragOffset) return;
+      const stageRect = stage.getBoundingClientRect();
+      moveAnchor(
+        event.clientX - stageRect.left - dragOffset.x,
+        event.clientY - stageRect.top - dragOffset.y,
+      );
+    });
+
+    function endDrag() {
+      dragOffset = null;
+      anchor.classList.remove("dragging");
+    }
+
+    anchor.addEventListener("pointerup", endDrag);
+    anchor.addEventListener("pointercancel", endDrag);
+
+    /* Keyboard nudging for accessibility. */
+    anchor.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 24 : 8;
+      const current = { left: parseFloat(anchor.style.left) || 0, top: parseFloat(anchor.style.top) || 0 };
+      const moves = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const move = moves[event.key];
+      if (!move) return;
+      event.preventDefault();
+      moveAnchor(current.left + move[0], current.top + move[1]);
+    });
+
+    for (const control of Object.values(controls)) {
+      control.addEventListener("input", reposition);
+      control.addEventListener("change", reposition);
+    }
+
+    window.addEventListener("resize", reposition);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(reposition).observe(stage);
+    }
+
+    anchor.style.left = "140px";
+    anchor.style.top = "120px";
+    reposition();
+  </script>
+</body>
+</html>

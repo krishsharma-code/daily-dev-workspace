@@ -1,0 +1,11 @@
+{
+  "name": "anchored-position-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Floating-element positioning maths: 12 placements, flip on overflow, cross-axis shift, arrow coordinates and available-space helpers. DOM-free.",
+  "main": "anchored-position-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
