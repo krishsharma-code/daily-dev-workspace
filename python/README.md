@@ -7,6 +7,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`backoff-planner/`](backoff-planner/) — deadline-aware retry scheduling: capped exponential backoff, jitter, `Retry-After`
 - [`bloom-filter/`](bloom-filter/) — set membership in a fixed number of bits: optimal sizing, `blake2b` double hashing, union, occupancy estimates, checksummed snapshots and a growing (scalable) filter
 - [`business-hours/`](business-hours/) — business-hours aware scheduling: working windows, holidays, SLA deadlines
+- [`cidr-kit/`](cidr-kit/) — IPv4 CIDR arithmetic: strict parsing, containment and overlap, splitting, collapsing allowlists, excluding holes, range-to-CIDR
 - [`cron-schedule/`](cron-schedule/) — parse five-field cron expressions and compute upcoming fire times
 - [`csv-schema/`](csv-schema/) — declarative column contracts for tabular data: typed coercion, per-cell errors with row numbers, uniqueness, header checks
 - [`data-cleaner/`](data-cleaner/) — clean and normalise tabular records
