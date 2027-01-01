@@ -1,0 +1,11 @@
+{
+  "name": "json-patch-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JSON Pointer (RFC 6901), JSON Patch (RFC 6902) and JSON Merge Patch (RFC 7396): apply, validate and diff JSON documents. DOM-free.",
+  "main": "json-patch-kit.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

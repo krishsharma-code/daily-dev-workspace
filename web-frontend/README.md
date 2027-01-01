@@ -13,6 +13,7 @@ Standalone front-end work: HTML, CSS, and modern JavaScript components and utili
 - [`fuzzy-matcher/`](fuzzy-matcher/) — fuzzy subsequence matching and ranking for typeahead search.
 - [`input-mask/`](input-mask/) — format-as-you-type input masking: digit/letter tokens, lazy literals, caret preservation, pasted separators and multi-pattern fields.
 - [`form-validate/`](form-validate/) — declarative form validation: one schema, structured errors, sync and async rules.
+- [`json-patch-kit/`](json-patch-kit/) — JSON Pointer (RFC 6901), JSON Patch (RFC 6902) and Merge Patch (RFC 7396): read, apply, validate and diff JSON documents without mutating the input.
 - [`keyboard-shortcuts/`](keyboard-shortcuts/) — shortcut registry with chord/sequence matching, scopes and platform-aware labels.
 - [`number-kit/`](number-kit/) — `Intl`-backed number, currency, percentage and compact formatting with a tolerant parser, drift-free step rounding and plural selection.
 - [`retry-fetch/`](retry-fetch/) — retry policy for `fetch`: idempotent-only replay, jittered exponential backoff, `Retry-After`, deadlines and abort awareness.
