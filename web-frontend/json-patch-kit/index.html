@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>json-patch-kit — JSON Patch playground</title>
+  <link rel="stylesheet" href="json-patch-kit.css" />
+</head>
+<body>
+  <header>
+    <h1>json-patch-kit</h1>
+    <p class="lede">
+      Edit the <em>before</em> and <em>after</em> documents, then diff them into
+      operations (RFC 6902 JSON Patch or RFC 7396 Merge Patch) and apply the
+      patch back to the before document.
+    </p>
+  </header>
+
+  <main>
+    <section class="panel controls">
+      <label class="field">
+        <span class="label">Patch format</span>
+        <select id="mode">
+          <option value="json-patch" selected>JSON Patch (RFC 6902)</option>
+          <option value="merge-patch">Merge Patch (RFC 7396)</option>
+        </select>
+      </label>
+      <button id="diff" type="button" class="primary">Generate patch</button>
+      <button id="apply" type="button">Apply patch to before</button>
+      <button id="reset" type="button">Reset example</button>
+    </section>
+
+    <section class="editors">
+      <div class="panel">
+        <label class="label" for="before">Before</label>
+        <textarea id="before" spellcheck="false" rows="12"></textarea>
+      </div>
+      <div class="panel">
+        <label class="label" for="after">After</label>
+        <textarea id="after" spellcheck="false" rows="12"></textarea>
+      </div>
+    </section>
+
+    <section class="panel">
+      <label class="label" for="patch">Patch</label>
+      <textarea id="patch" spellcheck="false" rows="8"></textarea>
+      <p class="hint">The patch is editable — change it and press “Apply patch to before”.</p>
+    </section>
+
+    <section class="panel">
+      <label class="label" for="result">Result</label>
+      <textarea id="result" spellcheck="false" rows="10" readonly></textarea>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Pointer lookup</h2>
+      <div class="controls">
+        <label class="field">
+          <span class="label">JSON Pointer (RFC 6901)</span>
+          <input id="pointer" type="text" value="/items/1/name" spellcheck="false" />
+        </label>
+        <button id="lookup" type="button">Read pointer from result</button>
+      </div>
+      <pre id="pointerOut" class="out">—</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      applyMergePatch,
+      applyPatch,
+      deepEqual,
+      generateMergePatch,
+      generatePatch,
+      getPointer,
+      hasPointer,
+      PatchError,
+    } from "./json-patch-kit.js";
+
+    const els = {
+      mode: document.getElementById("mode"),
+      before: document.getElementById("before"),
+      after: document.getElementById("after"),
+      patch: document.getElementById("patch"),
+      result: document.getElementById("result"),
+      status: document.getElementById("status"),
+      pointer: document.getElementById("pointer"),
+      pointerOut: document.getElementById("pointerOut"),
+    };
+
+    const EXAMPLE_BEFORE = {
+      name: "daily-dev-workspace",
+      stars: 12,
+      tags: ["python", "web"],
+      owner: { login: "krishsharma-code", "a/b": true },
+    };
+
+    const EXAMPLE_AFTER = {
+      name: "daily-dev-workspace",
+      stars: 13,
+      tags: ["web", "python", "fullstack"],
+      owner: { login: "krishsharma-code" },
+      archived: false,
+    };
+
+    function setStatus(message, tone = "") {
+      els.status.textContent = message;
+      els.status.className = `status ${tone}`.trim();
+    }
+
+    function parseJson(text, label) {
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        throw new Error(`${label} is not valid JSON: ${error.message}`);
+      }
+    }
+
+    function describeError(error) {
+      if (error instanceof PatchError) {
+        const where = error.operation >= 0 ? ` at operation ${error.operation}` : "";
+        const pointer = error.pointer ? ` (${error.pointer})` : "";
+        return `${error.code}${where}${pointer}: ${error.message}`;
+      }
+      return error.message;
+    }
+
+    function diff() {
+      try {
+        const before = parseJson(els.before.value, "Before");
+        const after = parseJson(els.after.value, "After");
+        const patch = els.mode.value === "merge-patch"
+          ? generateMergePatch(before, after)
+          : generatePatch(before, after);
+        els.patch.value = JSON.stringify(patch, null, 2);
+        setStatus("Patch generated — press “Apply patch to before” to check it.", "ok");
+      } catch (error) {
+        setStatus(describeError(error), "bad");
+      }
+    }
+
+    function apply() {
+      try {
+        const before = parseJson(els.before.value, "Before");
+        const after = parseJson(els.after.value, "After");
+        const patch = parseJson(els.patch.value, "Patch");
+        const result = els.mode.value === "merge-patch"
+          ? applyMergePatch(before, patch)
+          : applyPatch(before, patch);
+        els.result.value = JSON.stringify(result, null, 2);
+        const matches = deepEqual(result, after);
+        setStatus(
+          matches
+            ? "Applied cleanly — the result matches the after document."
+            : "Applied cleanly — the result differs from the after document.",
+          matches ? "ok" : "",
+        );
+      } catch (error) {
+        els.result.value = "";
+        setStatus(describeError(error), "bad");
+      }
+    }
+
+    function lookup() {
+      try {
+        const result = els.result.value.trim() ? parseJson(els.result.value, "Result") : {};
+        const pointer = els.pointer.value;
+        els.pointerOut.textContent = hasPointer(result, pointer)
+          ? JSON.stringify(getPointer(result, pointer), null, 2)
+          : "no value at that pointer";
+      } catch (error) {
+        els.pointerOut.textContent = describeError(error);
+      }
+    }
+
+    function reset() {
+      els.before.value = JSON.stringify(EXAMPLE_BEFORE, null, 2);
+      els.after.value = JSON.stringify(EXAMPLE_AFTER, null, 2);
+      els.patch.value = "";
+      els.result.value = "";
+      els.mode.value = "json-patch";
+      setStatus("Edit the documents, then generate a patch.");
+      diff();
+      apply();
+    }
+
+    document.getElementById("diff").addEventListener("click", diff);
+    document.getElementById("apply").addEventListener("click", apply);
+    document.getElementById("reset").addEventListener("click", reset);
+    document.getElementById("lookup").addEventListener("click", lookup);
+    els.mode.addEventListener("change", diff);
+
+    reset();
+  </script>
+</body>
+</html>
