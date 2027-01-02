@@ -22,6 +22,7 @@ Pure Python work: scripts, packages, tests, and middleware.
 - [`inr-money/`](inr-money/) — Indian rupee amounts: lakh/crore grouping, half-up rounding, tolerant parsing, amount in words
 - [`interval-tree/`](interval-tree/) — interval index for overlap and stabbing queries: half-open ranges, free-slot gaps, unions and covered length
 - [`json-diff/`](json-diff/) — RFC 6902 JSON Patch diff and apply
+- [`jsonl-kit/`](jsonl-kit/) — JSON Lines streams: line-numbered parse errors, lenient skips, atomic and gzip writes, filter, de-duplicate, project, pre-flight scan
 - [`log-redactor/`](log-redactor/) — redact secrets and personal data from log text: tokens, keys, URL passwords, cards, e-mail, IPs and phone numbers
 - [`pagination-kit/`](pagination-kit/) — keyset (cursor) pagination with opaque, validated cursors
 - [`rate-limiter/`](rate-limiter/) — token bucket and sliding window rate limiters
